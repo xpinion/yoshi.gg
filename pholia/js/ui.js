@@ -255,7 +255,7 @@
       this.myTime = stats.clock;
       board.then((d) => {
         if (!d || d.error) throw new Error(d && d.error);
-        Object.assign(this.lb, { state: 'ok', rows: d.rows || [], rank: d.rank || 0, total: d.total || 0 });
+        Object.assign(this.lb, { state: 'ok', rows: d.rows || [], rank: d.rank || 0, total: d.total || 0, best: d.best });
         if (this.lb.rank > 10) this.lb.scroll = Math.min(this.lb.rank - 5, Math.max(0, this.lb.rows.length - 10));
       }).catch(() => { this.lb.state = 'offline'; });
       const par = g.level.data.par || 90;
@@ -306,7 +306,10 @@
       const Dr = D(), lb = this.lb, x = 632, y = 50, w = 318;
       Dr.panel(ctx, x, y, w, 440, 853, '#fff8e8');
       Dr.text(ctx, `Level ${this.g.level.num} Leaderboard`, x + w / 2, y + 36, { size: 22, align: 'center', color: '#c0583e' });
-      Dr.text(ctx, `${this.g.state.name}: ${PM.LB.fmtShort(this.myTime)}` + (lb.rank ? `   (#${lb.rank} of ${lb.total})` : ''), x + w / 2, y + 62, { size: 15, align: 'center', color: '#7a4a2a' });
+      // one spot per player: their best time. Say so when this play didn't beat it.
+      const slower = lb.best != null && lb.best < this.myTime - 0.01;
+      const mine = slower ? `${this.g.state.name}: ${PM.LB.fmtShort(this.myTime)}  (best ${PM.LB.fmtShort(lb.best)})` : `${this.g.state.name}: ${PM.LB.fmtShort(this.myTime)}` + (lb.state === 'ok' && lb.best != null ? '  NEW BEST!' : '');
+      Dr.text(ctx, mine + (lb.rank ? `   #${lb.rank} of ${lb.total}` : ''), x + w / 2, y + 62, { size: 15, align: 'center', color: '#7a4a2a' });
       if (lb.state !== 'ok') {
         Dr.text(ctx, lb.state === 'loading' ? 'Loading...' : "Couldn't reach the leaderboard", x + w / 2, y + 200, { size: 17, align: 'center', color: '#7a6a5a' });
         return;
