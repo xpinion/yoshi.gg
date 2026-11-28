@@ -414,6 +414,11 @@
         if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) { this.mode = 'slots'; A().sfx('select'); }
         return;
       }
+      // secret word typed on this screen opens the hidden save-code screen (only its hash is stored here)
+      for (const c of inp.pressedList()) if (/^Key[A-Z]$/.test(c)) {
+        this.typed = ((this.typed || '') + c[3].toLowerCase()).slice(-6);
+        if (PM.Save.hash(this.typed) === 245732162) { this.typed = ''; A().sfx('oneup'); this.g.screen = new SaveCode(this.g, this.sel, () => { this.g.screen = this; }); return; }
+      }
       if (inp.pressed('up')) { this.sel = (this.sel + 2) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('down')) { this.sel = (this.sel + 1) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('back') && this.confirmErase < 0) { this.mode = 'title'; return; }
@@ -531,6 +536,75 @@
       if (this.err) Dr.text(ctx, this.err, w / 2, 330, { size: 17, align: 'center', color: '#c0392b' });
       Dr.text(ctx, 'ENTER ok   ESC back', w / 2, 370, { size: 15, align: 'center', color: '#5a4a3a' });
       Dr.cat(ctx, w / 2, 490, 'pholia', { pose: 'sit', t: this.t, scale: 1.6 });
+    }
+  }
+
+  // ------------------------------------------------------------ hidden save-code screen (secret word on the save slots)
+  // Copy the selected slot as a code, or paste a code from another computer into it.
+  class SaveCode {
+    constructor(g, slot, onBack) {
+      this.g = g; this.slot = slot; this.onBack = onBack; this.t = 0; this.sel = 0; this.msg = ''; this.msgColor = '#3a2a22'; this.el = null;
+      this.has = !!PM.Save.load(slot);
+    }
+    box(value, readOnly) {
+      this.closeBox();
+      const el = this.el = document.createElement('input');
+      el.type = 'text'; el.value = value; el.readOnly = readOnly; el.autocomplete = 'off'; el.spellcheck = false;
+      el.placeholder = readOnly ? '' : 'Paste the save code here, then press ENTER';
+      Object.assign(el.style, { position: 'fixed', fontFamily: 'monospace', border: '3px solid #3a2a22', borderRadius: '10px', background: '#fffdf6',
+        color: '#3a2a22', outline: 'none', padding: '0 10px', boxSizing: 'border-box' });
+      const r = this.g.canvas.getBoundingClientRect(), k = r.width / W();
+      Object.assign(el.style, { left: r.left + 130 * k + 'px', top: r.top + 330 * k + 'px', width: 700 * k + 'px', height: 46 * k + 'px', fontSize: 16 * k + 'px' });
+      document.body.appendChild(el);
+      el.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Escape') { this.closeBox(); I().clear(); }
+        else if (e.key === 'Enter' && !readOnly) this.load(el.value);
+      });
+      setTimeout(() => { el.focus(); el.select(); }, 0);
+    }
+    closeBox() { if (this.el) { this.el.remove(); this.el = null; } }
+    opts() { return this.has ? ['Copy this save as a code', 'Load a code into this slot'] : ['Load a code into this slot']; }
+    say(m, ok) { this.msg = m; this.msgColor = ok ? '#2a7a3a' : '#c0392b'; A().sfx(ok ? 'select' : 'nope'); }
+    copy() {
+      const code = PM.Save.toCode(this.slot);
+      this.box(code, true);
+      const done = () => this.say('Copied! Paste it into this screen on the other computer.', true);
+      if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => this.say('Select the code below and copy it (Ctrl+C).', true));
+      else this.say('Select the code below and copy it (Ctrl+C).', true);
+    }
+    load(code) {
+      const s = PM.Save.fromCode(code);
+      if (!s) { this.say("That code doesn't work. Make sure you copied all of it.", false); return; }
+      if (PM.Save.load(this.slot)) { this.say(`Slot ${this.slot + 1} already has a save. Pick an empty slot first.`, false); return; }
+      PM.Save.write(this.slot, s);
+      if (s.name && !PM.LB.shared) PM.LB.rememberName(s.name);   // this computer now plays as that name
+      this.closeBox(); I().clear(); this.has = true; this.sel = 0;
+      this.say(`Loaded ${s.name || 'the save'} into Slot ${this.slot + 1} — Level ${s.level}!`, true);
+    }
+    update(dt) {
+      this.t += dt;
+      if (this.el) return;   // the text box has the keyboard
+      const inp = I(), n = this.opts().length;
+      if (inp.pressed('back')) { A().sfx('select'); this.onBack(); return; }
+      if (inp.pressed('up') || inp.pressed('down')) { this.sel = (this.sel + 1) % n; A().sfx('move'); }
+      if (inp.keyPressed('Enter') || inp.keyPressed('Space')) {
+        const o = this.opts()[this.sel]; this.msg = '';
+        if (o.startsWith('Copy')) this.copy(); else this.box('', false);
+      }
+    }
+    draw(ctx) {
+      const Dr = D(), w = W();
+      ctx.fillStyle = '#2a1f28'; ctx.fillRect(0, 0, w, H());
+      Dr.text(ctx, 'Save Codes', w / 2, 70, { size: 40, align: 'center', color: '#ffd77a', outline: 7 });
+      const s = PM.Save.load(this.slot);
+      Dr.text(ctx, `Slot ${this.slot + 1}: ` + (s ? `${s.name || 'no name'} — Level ${s.level}` : 'empty'), w / 2, 110, { size: 20, align: 'center', color: '#f3e7cf' });
+      this.opts().forEach((o, i) => {
+        Dr.panel(ctx, w / 2 - 230, 140 + i * 70, 460, 54, 870 + i, i === this.sel && !this.el ? '#ffe58a' : '#fff8e8');
+        Dr.text(ctx, o, w / 2, 175 + i * 70, { size: 21, align: 'center' });
+      });
+      if (this.msg) Dr.text(ctx, this.msg, w / 2, 410, { size: 18, align: 'center', color: this.msgColor === '#c0392b' ? '#ff8a7a' : '#9fe08a' });
+      Dr.text(ctx, this.el ? 'ESC close the box' : '↑/↓ choose   ENTER ok   ESC back', w / 2, 515, { size: 15, align: 'center', color: '#a89a86' });
     }
   }
 

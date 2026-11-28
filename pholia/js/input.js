@@ -48,6 +48,7 @@
     keyPressed: (code) => pressed.has(code),
     keyHeld: (code) => down.has(code),
     anyPressed: () => pressed.size > 0,
+    pressedList: () => [...pressed],
     endFrame() { pressed.clear(); released.clear(); },
     clear() { pressed.clear(); released.clear(); },
   };
