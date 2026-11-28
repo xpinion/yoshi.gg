@@ -34,6 +34,9 @@
     cleanName(n) { return String(n || '').replace(/[^A-Za-z0-9 _\-.!']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); },
     board(kind) { return get('board=' + kind).then((d) => d.rows || []); },
     level(n) { return get('level=' + n).then((d) => d.rows || []); },
+    // save transfers: park a save online under a short one-use code, or pick one up
+    stash(save) { return post({ type: 'stash', save: JSON.stringify(save) }).then((d) => { if (!d.code) throw new Error(d.error); return d; }); },
+    claim(code) { return post({ type: 'claim', code }).then((d) => { if (!d.save) throw new Error(d.error); return JSON.parse(d.save); }); },
     submitLevel(s, level, time) {
       if (!s.name) return Promise.reject(new Error('no name'));
       return post({ type: 'level', name: s.name, level, time, hard: !!s.hard, runId: s.runId });

@@ -550,11 +550,11 @@
       this.closeBox();
       const el = this.el = document.createElement('input');
       el.type = 'text'; el.value = value; el.readOnly = readOnly; el.autocomplete = 'off'; el.spellcheck = false;
-      el.placeholder = readOnly ? '' : 'Paste the save code here, then press ENTER';
+      el.placeholder = readOnly ? '' : 'Type the 6-letter code, then press ENTER';
       Object.assign(el.style, { position: 'fixed', fontFamily: 'monospace', border: '3px solid #3a2a22', borderRadius: '10px', background: '#fffdf6',
         color: '#3a2a22', outline: 'none', padding: '0 10px', boxSizing: 'border-box' });
       const r = this.g.canvas.getBoundingClientRect(), k = r.width / W();
-      Object.assign(el.style, { left: r.left + 130 * k + 'px', top: r.top + 330 * k + 'px', width: 700 * k + 'px', height: 46 * k + 'px', fontSize: 16 * k + 'px' });
+      Object.assign(el.style, { left: r.left + 280 * k + 'px', top: r.top + 300 * k + 'px', width: 400 * k + 'px', height: 56 * k + 'px', fontSize: 26 * k + 'px', textAlign: 'center', textTransform: 'uppercase' });
       document.body.appendChild(el);
       el.addEventListener('keydown', (e) => {
         e.stopPropagation();
@@ -567,15 +567,24 @@
     opts() { return this.has ? ['Copy this save as a code', 'Load a code into this slot'] : ['Load a code into this slot']; }
     say(m, ok) { this.msg = m; this.msgColor = ok ? '#2a7a3a' : '#c0392b'; A().sfx(ok ? 'select' : 'nope'); }
     copy() {
-      const code = PM.Save.toCode(this.slot);
-      this.box(code, true);
-      const done = () => this.say('Copied! Paste it into this screen on the other computer.', true);
-      if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, () => this.say('Select the code below and copy it (Ctrl+C).', true));
-      else this.say('Select the code below and copy it (Ctrl+C).', true);
+      this.busy = true; this.code = null; this.msg = 'Getting your code...'; this.msgColor = '#2a7a3a';
+      PM.LB.stash(PM.Save.load(this.slot)).then((d) => {
+        this.busy = false; this.code = d.code.slice(0, 3) + '-' + d.code.slice(3);
+        this.say(`Type this code on the other computer within ${d.hours} hours. It works once.`, true);
+        if (navigator.clipboard) navigator.clipboard.writeText(this.code).catch(() => {});
+      }).catch(() => { this.busy = false; this.say("Couldn't reach the internet. Try again in a bit.", false); });
     }
     load(code) {
-      const s = PM.Save.fromCode(code);
-      if (!s) { this.say("That code doesn't work. Make sure you copied all of it.", false); return; }
+      code = String(code || '').trim();
+      if (/^PHO1-/i.test(code)) return this.finish(PM.Save.fromCode(code));   // old long codes still work
+      if (code.replace(/[^A-Za-z0-9]/g, '').length !== 6) { this.say('Codes are 6 letters and numbers, like K7P-3QX.', false); return; }
+      if (PM.Save.load(this.slot)) { this.say(`Slot ${this.slot + 1} already has a save. Pick an empty slot first.`, false); return; }
+      this.busy = true; this.msg = 'Checking the code...'; this.msgColor = '#2a7a3a';
+      PM.LB.claim(code).then((s) => { this.busy = false; this.finish(s && typeof s.level === 'number' ? { ...PM.Save.fresh(), ...s } : null); },
+        (e) => { this.busy = false; this.say(e && e.message === 'no code' ? "That code doesn't work. It may be used up or more than 24 hours old." : "Couldn't reach the internet. Try again in a bit.", false); });
+    }
+    finish(s) {
+      if (!s) { this.say("That code doesn't work.", false); return; }
       if (PM.Save.load(this.slot)) { this.say(`Slot ${this.slot + 1} already has a save. Pick an empty slot first.`, false); return; }
       PM.Save.write(this.slot, s);
       if (s.name && !PM.LB.shared) PM.LB.rememberName(s.name);   // this computer now plays as that name
@@ -584,12 +593,12 @@
     }
     update(dt) {
       this.t += dt;
-      if (this.el) return;   // the text box has the keyboard
+      if (this.el || this.busy) return;   // the text box has the keyboard / waiting on the internet
       const inp = I(), n = this.opts().length;
       if (inp.pressed('back')) { A().sfx('select'); this.onBack(); return; }
       if (inp.pressed('up') || inp.pressed('down')) { this.sel = (this.sel + 1) % n; A().sfx('move'); }
       if (inp.keyPressed('Enter') || inp.keyPressed('Space')) {
-        const o = this.opts()[this.sel]; this.msg = '';
+        const o = this.opts()[this.sel]; this.msg = ''; this.code = null;
         if (o.startsWith('Copy')) this.copy(); else this.box('', false);
       }
     }
@@ -603,6 +612,7 @@
         Dr.panel(ctx, w / 2 - 230, 140 + i * 70, 460, 54, 870 + i, i === this.sel && !this.el ? '#ffe58a' : '#fff8e8');
         Dr.text(ctx, o, w / 2, 175 + i * 70, { size: 21, align: 'center' });
       });
+      if (this.code) Dr.text(ctx, this.code, w / 2, 350, { size: 64, align: 'center', color: '#fff', outline: 8 });
       if (this.msg) Dr.text(ctx, this.msg, w / 2, 410, { size: 18, align: 'center', color: this.msgColor === '#c0392b' ? '#ff8a7a' : '#9fe08a' });
       Dr.text(ctx, this.el ? 'ESC close the box' : '↑/↓ choose   ENTER ok   ESC back', w / 2, 515, { size: 15, align: 'center', color: '#a89a86' });
     }
@@ -654,5 +664,5 @@
     }
   }
 
-  PM.UI = { drawHUD, RadioPanel, PauseMenu, LevelSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, dim };
+  PM.UI = { drawHUD, RadioPanel, PauseMenu, LevelSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
 })();
