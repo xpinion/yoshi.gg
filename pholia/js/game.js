@@ -36,6 +36,8 @@
       this.state = existing || PM.Save.fresh();
       if (!existing) this.state.hard = !!opts.hard;
       if (!this.state.runId) this.state.runId = PM.LB.newRunId();
+      const locked = PM.LB.lockedName();
+      if (locked && this.state.name !== locked) { this.state.name = locked; this.persist(); }   // this computer's name, on every save
       if (!this.state.name) {
         // every save needs a leaderboard name (older saves are asked the first time they're loaded)
         this.mode = 'menu';

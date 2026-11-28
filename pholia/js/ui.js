@@ -496,7 +496,7 @@
     constructor(g, onDone, onBack) {
       this.g = g; this.onDone = onDone; this.onBack = onBack; this.t = 0; this.err = '';
       const el = this.el = document.createElement('input');
-      el.type = 'text'; el.maxLength = 16; el.value = PM.LB.lastName(); el.autocomplete = 'off'; el.spellcheck = false;
+      el.type = 'text'; el.maxLength = 16; el.value = PM.LB.shared ? '' : PM.LB.lastName(); el.autocomplete = 'off'; el.spellcheck = false;
       Object.assign(el.style, { position: 'fixed', fontFamily: 'PatrickHand, sans-serif', textAlign: 'center', border: '3px solid #3a2a22',
         borderRadius: '10px', background: '#fffdf6', color: '#3a2a22', outline: 'none', padding: '0', boxSizing: 'border-box' });
       document.body.appendChild(el);
@@ -524,7 +524,7 @@
       const g = ctx.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#9fd4f0'); g.addColorStop(1, '#f5e6c8');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, H());
       Dr.text(ctx, "What's your name?", w / 2, 150, { size: 44, align: 'center', color: '#fff', outline: 8 });
-      Dr.text(ctx, 'It goes on the leaderboards with your times.', w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
+      Dr.text(ctx, PM.LB.shared ? 'It goes on the leaderboards with your times.' : "It goes on the leaderboards — and it's yours for every game on this computer, so pick a good one!", w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
       if (this.err) Dr.text(ctx, this.err, w / 2, 330, { size: 17, align: 'center', color: '#c0392b' });
       Dr.text(ctx, 'ENTER ok   ESC back', w / 2, 370, { size: 15, align: 'center', color: '#5a4a3a' });
       Dr.cat(ctx, w / 2, 490, 'pholia', { pose: 'sit', t: this.t, scale: 1.6 });

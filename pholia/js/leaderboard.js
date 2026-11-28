@@ -22,8 +22,13 @@
   // furthest level reached by this save (51 = beat the game)
   function reached(s) { return Math.min(51, Math.max(s.replayReturn || s.level, ...(s.beaten || []).map((b) => b + 1))); }
 
+  // Playing through localhost (the family computer's dev server) is "shared": every new game asks for a name.
+  // Anywhere else the first name picked is locked to that computer (browser) and used for every save.
+  const shared = ['localhost', '127.0.0.1'].includes(location.hostname);
+
   PM.LB = {
-    PENALTY, fmt, fmtShort, newRunId,
+    PENALTY, fmt, fmtShort, newRunId, shared,
+    lockedName() { return shared ? '' : PM.LB.lastName(); },
     lastName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } },
     rememberName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } },
     cleanName(n) { return String(n || '').replace(/[^A-Za-z0-9 _\-.!']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); },
