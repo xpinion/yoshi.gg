@@ -353,6 +353,7 @@ function loadData(groups) {
             return value;
           });
           const { metrics, ...rest } = part;
+          if (rest.allEntries) restoreEntryFields(rest.allEntries);
           Object.assign(rawData.metrics, metrics);
           Object.assign(rawData, rest);
           hydrateEntries();
@@ -360,6 +361,25 @@ function loadData(groups) {
     }
     return _dataLoads[group];
   }));
+}
+
+// The sync stores each entry's date as "YYYY-MM-DD" and leaves out three running counts that follow from the log's
+// order (entries come oldest first). Both are put back here the same way the Apps Script works them out
+// (aggregateMasterData), so page code still reads e.date as before and e.ptLifetimeDays, e.gameLifetimeDays and
+// e.runningGameLifetimeSeconds.
+function restoreEntryFields(entries) {
+  if (!entries.length || 'ptLifetimeDays' in entries[0]) return; // a file from before the fields were dropped
+  const ptDays = {}, gameDays = {}, gameSeconds = {};
+  entries.forEach(e => {
+    if (e.date.length === 10) e.date += 'T12:00:00.000Z';
+    const day = e.date.slice(0, 10);
+    (ptDays[e.ptTag] = ptDays[e.ptTag] || new Set()).add(day);
+    (gameDays[e.game] = gameDays[e.game] || new Set()).add(day);
+    gameSeconds[e.game] = (gameSeconds[e.game] || 0) + timeStringToSeconds(e.time);
+    e.ptLifetimeDays = ptDays[e.ptTag].size;
+    e.gameLifetimeDays = gameDays[e.game].size;
+    e.runningGameLifetimeSeconds = gameSeconds[e.game];
+  });
 }
 
 // The log's entries are stored without their game's series, release year, genre, developer and publisher, which
