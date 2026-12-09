@@ -66,7 +66,7 @@ function buildTimeframeFeed(containerId, mode) {
   });
 
   const target = window.location.hash && document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
-  if (target) target.scrollIntoView();
+  if (target) jumpToElement(target);
 
   // 4. Stagger the fade-in animation
   document.querySelectorAll('.card').forEach((card, index) => {

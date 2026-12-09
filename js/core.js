@@ -143,6 +143,42 @@ function getCompletionEntryNum(ptTag) {
   }
   return _completionEntryNums.get(ptTag) || 0;
 }
+// --- JUMPING ON LONG PAGES ---
+// Monthly, Yearly and Spotlight let the browser skip drawing off-screen sections (content-visibility in
+// dashboard.css), so the sections passed on the way to a target only get their real heights once drawn and the
+// target slides away after a plain jump. jumpToElement jumps, then re-aims each frame until the target holds still.
+const LONG_PAGES = '#monthly-page-container, #yearly-page-container, #spotlight-page-container';
+function jumpToElement(el, block = 'start') {
+  let frames = 0, still = 0, aimedTop = null;
+  const aim = () => {
+    const top = Math.round(el.getBoundingClientRect().top);
+    if (aimedTop === null || top !== aimedTop) {
+      el.scrollIntoView({ behavior: 'instant', block });
+      aimedTop = Math.round(el.getBoundingClientRect().top);
+      still = 0;
+    } else still++;
+    if (still < 3 && ++frames < 60) requestAnimationFrame(aim);
+  };
+  aim();
+}
+// In-page links (#list-name, #monthly-2016-10) on those pages go through jumpToElement too
+document.addEventListener('click', e => {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const link = e.target.closest('a[href^="#"]');
+  if (!link || link.classList.contains('spotlight-back')) return; // the Directory button scrolls itself
+  const hash = link.getAttribute('href');
+  const target = hash.length > 1 && document.getElementById(decodeURIComponent(hash.slice(1)));
+  if (!target || !target.closest(LONG_PAGES)) return;
+  e.preventDefault();
+  history.pushState(null, '', hash);
+  jumpToElement(target);
+});
+// Back/Forward between those links, or a new #hash typed in the address bar
+window.addEventListener('popstate', () => {
+  const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (target && target.closest(LONG_PAGES)) jumpToElement(target);
+});
+
 function escapeHTML(str) {
   if (typeof str !== 'string') return str;
   return str.replace(/[&<>'"]/g, tag => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[tag] || tag));

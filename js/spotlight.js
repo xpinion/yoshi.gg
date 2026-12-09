@@ -158,7 +158,7 @@ document.addEventListener('click', e => {
   if (!row) return;
   e.preventDefault();
   row.closest('details').open = true;
-  row.scrollIntoView({ behavior: 'instant', block: 'center' }); // instant: the page is too long for a smooth scroll to land
+  jumpToElement(row, 'center');
   row.classList.remove('toc-flash');
   void row.offsetWidth; // restarts the highlight if the same row is jumped to twice
   row.classList.add('toc-flash');
@@ -283,7 +283,7 @@ function initSpotlightPage() {
   // The page is drawn after the data loads, so jump to a linked list ourselves
   if (location.hash) {
     const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
-    if (target) target.scrollIntoView({ behavior: 'instant' });
+    if (target) jumpToElement(target);
   }
 }
 

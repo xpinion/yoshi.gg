@@ -1903,3 +1903,14 @@ body.story-open { overflow: hidden; }
 .recent-chip { display: inline-flex; gap: 6px; align-items: baseline; padding: 4px 10px; border-radius: 999px; background: var(--item-bg); text-decoration: none; color: var(--text-main); font-size: 0.78rem; font-weight: 700; }
 .recent-chip strong { color: var(--primary-green); font-weight: 900; }
 .recent-more { font-size: 0.78rem; color: var(--text-muted); font-weight: 700; align-self: center; }
+
+/* Long pages (every month, every year, every Spotlight list): the browser skips laying out and painting the
+   sections that are off screen until they scroll near. Everything stays in the page, so find-in-page, the
+   Spotlight filter and #links still work. The clip margin keeps the cards' shadows from being cut off. */
+#monthly-page-container > section,
+#yearly-page-container > section,
+#spotlight-page-container > section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+  overflow-clip-margin: 20px;
+}
