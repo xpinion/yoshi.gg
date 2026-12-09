@@ -188,6 +188,7 @@ function escapeHTML(str) {
 const NAV_GROUPS = [
   { label: 'Index', href: 'index.html' },
   { label: 'All Games', href: 'master.html' },
+  { label: 'Queue', href: 'queue.html' },
   { label: 'Log', links: [['Monthly', 'monthly.html'], ['Yearly', 'yearly.html'], ['Year in Review', 'review.html'], ['Timeline', 'timeline.html'], ['History', 'history.html'], ['Completions', 'completions.html']] },
   { label: 'Collections', links: [['Systems', 'systems.html'], ['Franchise', 'franchise.html'], ['Genre', 'genre.html'], ['Release Year', 'releaseyear.html'], ['Partners', 'partner.html']] },
   { label: 'Records', links: [['Spotlight', 'spotlight.html'], ['Hall of Fame', 'halloffame.html'], ['Milestones', 'milestones.html'], ['Within Reach', 'reach.html'], ['GotY', 'goty.html']] },
@@ -292,6 +293,7 @@ const PAGE_DATA = {
   'monthly.html': ['entries', 'playthroughs', 'games', 'genres', 'milestones'],
   'partner.html': ['entries'],
   'patterns.html': ['entries', 'playthroughs'],
+  'queue.html': ['queue'],
   'ratings.html': ['games'],
   'reach.html': ['entries', 'playthroughs', 'games', 'lists'],
   'releaseyear.html': ['entries', 'playthroughs', 'games'],
@@ -324,6 +326,7 @@ const PAGE_INIT = {
   'monthly.html': () => initMonthlyPage(),
   'partner.html': () => initPartnerPage(),
   'patterns.html': () => initPatternsPage(),
+  'queue.html': () => initQueuePage(),
   'ratings.html': () => initRatingsPage(),
   'reach.html': () => initReachPage(),
   'releaseyear.html': () => initReleaseYearPage(),

@@ -1914,3 +1914,20 @@ body.story-open { overflow: hidden; }
   contain-intrinsic-size: auto 900px;
   overflow-clip-margin: 20px;
 }
+
+/* --- QUEUE: the Queue page and the Index's Up Next card (js/queue.js) --- */
+.card-header .card-link { font-size: 0.85rem; font-weight: 800; color: var(--primary-green); text-decoration: none; white-space: nowrap; }
+.card-header .card-link:hover { text-decoration: underline; }
+.up-next-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+.up-next-title, .queue-month { font-size: 0.8rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin: 0 0 6px; }
+.up-next-title span, .queue-month span { color: var(--primary-green); margin-left: 4px; }
+.queue-month { margin-top: 18px; }
+.queue-month:first-child { margin-top: 0; }
+.queue-side { display: flex; align-items: center; gap: 6px; flex: none; }
+.queue-tag { font-size: 0.7rem; font-weight: 800; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+.queue-tag-partner { background: var(--highlight-green-bg); color: var(--primary-green); }
+.queue-tag-wish { background: #fce5cd; color: #7a3e00; } /* the sheet's peach for "not bought yet" */
+.queue-explain { font-size: 0.85rem; color: var(--text-muted); margin: 0 0 10px; }
+.queue-card { max-height: none; }
+.queue-date { flex: none; width: 64px; font-size: 0.8rem; font-weight: 900; color: var(--primary-green); }
+.queue-release-out { opacity: 0.6; }

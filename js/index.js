@@ -6,6 +6,7 @@ function initIndexPage() {
   renderIndexGlance();
   renderIndexHighlights();
   renderNowPlaying();
+  renderIndexUpNext();
   renderYearPace();
   renderThrowback();
   setupIndexTabs();
