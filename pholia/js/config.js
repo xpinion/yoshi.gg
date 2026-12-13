@@ -68,7 +68,7 @@ PM.CONFIG = {
   SFX_VOLUME: 0.6,
 
   // --- Credits ---
-  GAME_DEV: 'Enzoluvscats', // this player gets a "(Game Dev)" tag next to their name
+  GAME_DEV: 'Enzoluvscats', // this player gets a "(Game Dev)" tag next to their name on the Recommendations page
 
   // --- Debug ---
   SHOW_HITBOXES: false,
