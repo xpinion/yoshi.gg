@@ -15,13 +15,14 @@
   const canon = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/0/g, 'o').replace(/1/g, 'l');
   const keys = () => { try { return JSON.parse(localStorage.getItem(KEYS)) || {}; } catch (e) { return {}; } };
   function setKey(name, key) {
-    const k = keys(); if (key) k[canon(name)] = key; else delete k[canon(name)];
+    const k = keys(); if (key) { k[canon(name)] = key; k['~' + canon(name)] = name; } else delete k[canon(name)];
     try { localStorage.setItem(KEYS, JSON.stringify(k)); } catch (e) { /* ignore */ }
   }
   const postAs = (body) => post({ ...body, key: keys()[canon(body.name)] }).then((d) => {
     if (d && d.error === 'key') setKey(body.name, null);   // the PIN was reset: ask for it again next time
     return d;
   });
+  const spelled = (name) => keys()['~' + canon(name)] || name;   // the name as its owner first typed it
   let offlineAs = null;   // playing without signing in because the internet was down (until the page is reloaded)
   const soon = (p) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('slow')), 12000))]);
 
@@ -38,21 +39,22 @@
   // furthest level reached by this save (51 = beat the game)
   function reached(s) { return Math.min(51, Math.max(s.replayReturn || s.level, ...(s.beaten || []).map((b) => b + 1))); }
 
-  // Playing through localhost (the family computer's dev server) is "shared": every new game asks for a name.
-  // Anywhere else the first name picked is locked to that computer (browser) and used for every save.
+  // Any number of players can use one computer: every new game asks for a name, and each save keeps its own.
+  // Playing through localhost (the family computer's dev server) is "shared": typing a name always asks for its PIN.
+  // Anywhere else a name that has signed in on this browser before isn't asked again.
   const shared = ['localhost', '127.0.0.1'].includes(location.hostname);
 
   PM.LB = {
     PENALTY, reached, fmt, fmtShort, newRunId, shared,
     signedIn(name) { return !!name && (!!keys()[canon(name)] || offlineAs === canon(name)); },
+    spelled,
     playOffline(name) { offlineAs = canon(name); },
     nameStatus(name) { return soon(get('name=' + encodeURIComponent(name))).then((d) => { if (!d.status) throw new Error('bad reply'); return d.status; }); },
     login(name, pin, create) {
       // run ids from this browser's saves prove that an older name (from before PINs) is ours
-      const runIds = [0, 1, 2].map((i) => PM.Save.load(i)).filter((s) => s && (!shared || canon(s.name) === canon(name))).map((s) => s.runId);
+      const runIds = [0, 1, 2].map((i) => PM.Save.load(i)).filter((s) => s && canon(s.name) === canon(name)).map((s) => s.runId);
       return soon(post({ type: 'login', name, pin, create: !!create, runIds })).then((d) => { if (d.ok) setKey(d.name, d.key); return d; });
     },
-    lockedName() { return shared ? '' : PM.LB.lastName(); },
     lastName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } },
     rememberName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } },
     cleanName(n) { return String(n || '').replace(/[^A-Za-z0-9 _\-.!']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); },

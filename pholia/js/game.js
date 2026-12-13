@@ -36,8 +36,6 @@
       this.state = existing || PM.Save.fresh();
       if (!existing) this.state.hard = !!opts.hard;
       if (!this.state.runId) this.state.runId = PM.LB.newRunId();
-      const locked = PM.LB.lockedName();
-      if (locked) this.state.name = locked;   // this computer's name, on every save
       // every save needs a leaderboard name (older saves are asked the first time they're loaded)
       this.signIn(this.state.name, (name) => { this.state.name = name; this.persist(); this.continueSlot(); }, () => this.toTitle());
     }
@@ -49,7 +47,10 @@
       this.mode = 'menu';
       const finish = (n) => { PM.LB.rememberName(n); done(n); };
       const askName = (start) => { this.screen = new PM.UI.NameEntry(this, askPin, back, start); };
-      const askPin = (n) => { this.screen = new PM.UI.PinEntry(this, n, finish, () => askName(n)); };
+      const askPin = (n) => {
+        if (!PM.LB.shared && PM.LB.signedIn(n)) return finish(PM.LB.spelled(n));   // already proved on this computer
+        this.screen = new PM.UI.PinEntry(this, n, finish, () => askName(n));
+      };
       if (name) askPin(name); else askName();
     }
 
@@ -71,12 +72,11 @@
       this.mode = 'menu'; this.overlay = null;
       const pick = (name) => { this.screen = new PM.UI.SpeedrunSelect(this, name, level, () => this.toTitle()); };
       if (again) return pick(this.state.name);
-      const locked = PM.LB.lockedName();
-      if (!PM.Save.beatenAnywhere().size && !locked && !PM.LB.shared) {
+      if (!PM.Save.beatenAnywhere().size && !PM.LB.lastName() && !PM.LB.shared) {
         this.screen = new PM.UI.MessageScreen('No levels unlocked yet', 'Beat a level in the main game and it shows up here, so you can race through it on its own.', () => this.toTitle(), { cat: 'sit' });
         return;
       }
-      this.signIn(locked, pick, () => this.toTitle());
+      this.signIn('', pick, () => this.toTitle());
     }
     // a fresh attempt: clock at zero, full hearts, no item or hats, so everyone races the same
     startSpeedrun(n, name) {

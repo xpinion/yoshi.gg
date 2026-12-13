@@ -604,7 +604,7 @@
       const g = ctx.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#9fd4f0'); g.addColorStop(1, '#f5e6c8');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, H());
       Dr.text(ctx, "What's your name?", w / 2, 150, { size: 44, align: 'center', color: '#fff', outline: 8 });
-      Dr.text(ctx, PM.LB.shared ? 'It goes on the leaderboards with your times. Every player needs a different name.' : "It goes on the leaderboards — and it's yours for every game on this computer, so pick a good one!", w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
+      Dr.text(ctx, 'It goes on the leaderboards with your times. Every player needs a different name.', w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
       if (this.err) Dr.text(ctx, this.err, w / 2, 330, { size: 17, align: 'center', color: '#c0392b' });
       Dr.text(ctx, 'ENTER ok   ESC back', w / 2, 370, { size: 15, align: 'center', color: '#5a4a3a' });
       Dr.cat(ctx, w / 2, 490, 'pholia', { pose: 'sit', t: this.t, scale: 1.6 });
@@ -712,7 +712,6 @@
       if (!s) { this.say("That code doesn't work.", false); return; }
       if (PM.Save.load(this.slot)) { this.say(`Slot ${this.slot + 1} already has a save. Pick an empty slot first.`, false); return; }
       PM.Save.write(this.slot, s);
-      if (s.name && !PM.LB.shared) PM.LB.rememberName(s.name);   // this computer now plays as that name
       this.closeBox(); I().clear(); this.has = true; this.sel = 0;
       this.say(`Loaded ${s.name || 'the save'} into Slot ${this.slot + 1} — Level ${s.level}!`, true);
     }
@@ -793,13 +792,13 @@
   // Ideas for the game that players post and everyone can read. Stored in the leaderboard sheet.
   class Ideas {
     constructor(g, onBack) {
-      this.g = g; this.onBack = onBack; this.t = 0; this.el = null; this.msg = ''; this.ok = true; this.name = PM.LB.lockedName();
+      this.g = g; this.onBack = onBack; this.t = 0; this.el = null; this.msg = ''; this.ok = true; this.name = '';
       this.lb = { state: 'loading', rows: [], scroll: 0, holdT: 0 };
       PM.LB.ideas().then((rows) => { this.lb.rows = rows; this.lb.state = 'ok'; }).catch(() => { this.lb.state = 'offline'; });
     }
     write() {
       if (!PM.LB.signedIn(this.name)) {
-        // first time here (or the shared family computer): who's posting?
+        // who's posting?
         this.g.signIn(this.name, (name) => { this.name = name; this.g.screen = this; this.write(); }, () => { this.g.screen = this; });
         return;
       }
