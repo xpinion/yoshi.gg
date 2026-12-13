@@ -37,6 +37,20 @@ PM.LEVELS = PM.LEVELS || {};
         if (ENTITY_CHARS.has(ch)) { this.spawns.push({ ch, tx: x, ty: y }); if (ch !== 'E') this.rows[y][x] = '.'; }
         if (ch === '|') this.rows[y][x] = '|';
       }
+      // Things placed in the water are in the water: coins, eels and so on must not leave a dry hole,
+      // and spikes / lily pads (which keep their own tile) are marked wet.
+      this.wet = new Set();
+      const things = new Set(this.spawns.filter((s) => s.ch !== 'E').map((s) => s.tx + ',' + s.ty));
+      for (let again = true; again;) {
+        again = false;
+        for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
+          const k = x + ',' + y, keeps = this.rows[y][x] === '^' || this.rows[y][x] === '=';
+          if (this.wet.has(k) || (!keeps && !(things.has(k) && this.rows[y][x] === '.'))) continue;
+          if (!this.isWater(x - 1, y) && !this.isWater(x + 1, y) && !this.isWater(x, y - 1)) continue;
+          if (keeps) this.wet.add(k); else this.rows[y][x] = 'w';
+          again = true;
+        }
+      }
       this.pxW = this.w * T(); this.pxH = this.h * T();
       this.start = this.spawns.find((s) => s.ch === 'P') || { tx: 2, ty: this.h - 4 };
       this.exitTile = this.spawns.find((s) => s.ch === 'E');
@@ -59,6 +73,7 @@ PM.LEVELS = PM.LEVELS || {};
       if (ch === 'x') { const c = this.crumble.get(tx + ',' + ty); return !(c && c.gone); }
       return SOLID.has(ch);
     }
+    isWater(tx, ty) { return this.tile(tx, ty) === 'w' || this.wet.has(tx + ',' + ty); }
     isOneWay(tx, ty) { return this.tile(tx, ty) === '='; }
 
     // ---------------------------------------------------- physics
@@ -112,7 +127,7 @@ PM.LEVELS = PM.LEVELS || {};
       const t = T();
       for (let ty = Math.floor(y / t); ty <= Math.floor((y + h - 0.01) / t); ty++)
         for (let tx = Math.floor(x / t); tx <= Math.floor((x + w - 0.01) / t); tx++)
-          if (this.tile(tx, ty) === ch) return [tx, ty];
+          if (this.tile(tx, ty) === ch || (ch === 'w' && this.wet.has(tx + ',' + ty))) return [tx, ty];
       return null;
     }
 
@@ -141,6 +156,7 @@ PM.LEVELS = PM.LEVELS || {};
       c.width = this.pxW; c.height = this.pxH;
       const g = c.getContext('2d');
       const theme = BIOME_THEMES[this.biome];
+      if (this.biome >= 3) PM.drawSupports(g, this);
       for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
         const ch = this.rows[y][x];
         const px = x * t, py = y * t, sd = x * 131 + y * 17;
@@ -226,8 +242,8 @@ PM.LEVELS = PM.LEVELS || {};
           Dr.rect(ctx, px + 1, py + 1, t - 2, t - 2, sd, theme.brick, 2.2, 0.8);
           Dr.line(ctx, [[px + 8, py + 4], [px + 14, py + 14], [px + 10, py + 20], [px + 18, py + 28]], sd + 1, 1.6, '#2a2a2a', 0.5);
           Dr.line(ctx, [[px + 14, py + 14], [px + 24, py + 12]], sd + 2, 1.4, '#2a2a2a', 0.5);
-        } else if (ch === 'w') {
-          PM.drawWater(ctx, px, py, this.tile(x, y - 1) !== 'w' && !SOLID.has(this.tile(x, y - 1)), time, x);
+        } else if (this.isWater(x, y)) {
+          PM.drawWater(ctx, px, py, !this.isWater(x, y - 1) && !SOLID.has(this.tile(x, y - 1)), time, x);
         } else if (ch === 'C' && this.biome === 4) {
           Dr.pot(ctx, px + 16, py + 32, { seed: x, worm: this.data.wormPots });
         } else if (ch === 'C') {

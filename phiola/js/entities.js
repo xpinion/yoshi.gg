@@ -370,7 +370,7 @@
       if (this.tongue > 0) { this.tongue -= dt; const tb = { x: this.facing > 0 ? this.x + this.w : this.x - 60, y: this.y, w: 60, h: 12 }; if (overlap(tb, p)) game.hurtPlayer(game.enemyDamage(), this.x, 'tongue'); return false; }
       if (this.dart > 0) {
         this.dart -= dt; this.x += this.dartV.x * dt; this.y += this.dartV.y * dt;
-        if (game.level.tile(Math.floor((this.x + this.w / 2) / TS()), Math.floor((this.y + this.h / 2) / TS())) !== 'w') { this.x -= this.dartV.x * dt; this.y -= this.dartV.y * dt; this.dart = 0; }
+        if (!game.level.isWater(Math.floor((this.x + this.w / 2) / TS()), Math.floor((this.y + this.h / 2) / TS()))) { this.x -= this.dartV.x * dt; this.y -= this.dartV.y * dt; this.dart = 0; }
         if (this.dart <= 0) { this.homeX = this.x; this.homeY = this.y; }
         return true;
       }
@@ -418,10 +418,16 @@
     }
     updateSwim(dt, game) {
       const L = game.level;
+      const wet = (x, y) => L.isWater(Math.floor((x + this.w / 2) / TS()), Math.floor(y / TS()));
+      const ox = this.x, oy = this.y;
+      // stay below the surface and off the bottom, even after a dart ended close to either
+      if (!wet(this.x, this.homeY - 10)) this.homeY += 60 * dt; else if (!wet(this.x, this.homeY + this.h + 10)) this.homeY -= 60 * dt;
       this.x += this.facing * this.speed * dt;
-      this.y = this.homeY + Math.sin(this.t * 2) * 10;
+      this.y += (this.homeY + Math.sin(this.t * 2) * 10 - this.y) * Math.min(1, dt * 8);
       const ahead = this.facing > 0 ? this.x + this.w + 2 : this.x - 2;
-      if (L.tile(Math.floor(ahead / TS()), Math.floor((this.y + this.h / 2) / TS())) !== 'w' || Math.abs(this.x - this.homeX) > 200) this.facing *= -1;
+      if (!L.isWater(Math.floor(ahead / TS()), Math.floor((this.y + this.h / 2) / TS()))) { this.x = ox; this.facing *= -1; }
+      else if (Math.abs(this.x - this.homeX) > 200) this.facing = this.x > this.homeX ? -1 : 1;
+      if (!wet(this.x, this.y + this.h / 2)) { this.x = ox; this.y = wet(ox, oy + this.h / 2) ? oy : this.homeY; }
     }
     // fell into sludge or deep water: gone with a splash (no coins)
     dissolve(game) {

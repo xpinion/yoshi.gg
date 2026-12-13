@@ -29,6 +29,60 @@
     if ((x * 13 + Math.floor(time * 1.5)) % 23 === 0) D.blob(ctx, px + 16, py + 32 - ((time * 40) % 32), 2.5, 2.5, x, 'rgba(230,250,255,0.6)', 1);
   };
 
+  // Swamp and tunnels: nothing hangs in mid-air. Loose chunks of dirt stand on wooden posts, tunnel planks hang
+  // from ropes and lily pads grow on stems. Only a picture, drawn behind the tiles: you walk right past them.
+  PM.drawSupports = function (g, L) {
+    const t = 32, solid = (x, y) => '#xBC'.includes(L.tile(x, y));
+    const post = (x, y0, sd) => {
+      let y1 = y0; while (y1 < L.h && !solid(x, y1)) y1++;
+      const px = x * t + 10, top = y0 * t - 4, h = (y1 - y0) * t + 8, r = D.rng(sd);
+      g.fillStyle = L.biome === 3 ? '#4a3a28' : '#54392a'; g.fillRect(px, top, 12, h);
+      g.strokeStyle = 'rgba(20,12,8,0.75)'; g.lineWidth = 2; g.strokeRect(px, top, 12, h);
+      g.lineWidth = 1; for (let i = 0; i < 2; i++) { const xx = px + 4 + i * 4; g.beginPath(); g.moveTo(xx + r(), top); g.lineTo(xx - r(), top + h); g.stroke(); }
+      // little brace under the dirt
+      g.lineWidth = 5; g.strokeStyle = L.biome === 3 ? '#4a3a28' : '#54392a';
+      g.beginPath(); g.moveTo(px - 8, y0 * t + 2); g.lineTo(px + 4, y0 * t + 16); g.moveTo(px + 20, y0 * t + 2); g.lineTo(px + 8, y0 * t + 16); g.stroke();
+    };
+    const seen = new Set();
+    for (let y = 0; y < L.h; y++) for (let x = 0; x < L.w; x++) {
+      if (L.tile(x, y) === '#' && !seen.has(x + ',' + y)) {
+        // the whole chunk; it's held up if it reaches the edge of the map
+        const q = [[x, y]], cells = []; let held = false; seen.add(x + ',' + y);
+        while (q.length) {
+          const [a, b] = q.pop(); cells.push([a, b]);
+          if (a === 0 || b === 0 || a === L.w - 1 || b === L.h - 1) held = true;
+          for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) {
+            if (c < 0 || d < 0 || c >= L.w || d >= L.h || seen.has(c + ',' + d) || L.tile(c, d) !== '#') continue;
+            seen.add(c + ',' + d); q.push([c, d]);
+          }
+        }
+        if (held) continue;
+        // posts under its lowest parts, spread out
+        const under = new Map(); for (const [a, b] of cells) under.set(a, Math.max(under.has(a) ? under.get(a) : 0, b));
+        const low = Math.max(...under.values()); let last = -99;
+        for (const a of [...under.keys()].sort((m, n) => m - n)) if (under.get(a) === low && a - last >= 7) { last = a; post(a, low + 1, a * 7 + low); }
+      }
+      if (L.tile(x, y) === '=' && L.tile(x - 1, y) !== '=') {
+        let e = x; while (L.tile(e + 1, y) === '=') e++;
+        if (L.biome === 3) {
+          for (let a = x; a <= e; a++) {
+            let y1 = y + 1; while (y1 < L.h && !solid(a, y1)) y1++;
+            const px = a * t + 16, s = ((a * 13) % 7) - 3;
+            g.strokeStyle = '#2f5524'; g.lineWidth = 5; g.lineCap = 'round';
+            g.beginPath(); g.moveTo(px, y * t + 8); g.quadraticCurveTo(px + s * 3, (y * t + y1 * t) / 2, px + s, y1 * t + 2); g.stroke();
+            g.strokeStyle = '#5a9a44'; g.lineWidth = 2.5; g.stroke();
+          }
+        } else if (!solid(x - 1, y) && !solid(e + 1, y)) {
+          for (const [a, px] of [[x, x * t + 5], [e, e * t + 27]]) {
+            let y1 = y - 1; while (y1 >= 0 && L.tile(a, y1) !== '#') y1--;
+            g.strokeStyle = 'rgba(20,12,8,0.8)'; g.lineWidth = 4; g.beginPath(); g.moveTo(px, (y1 + 1) * t - 3); g.lineTo(px, y * t + 6); g.stroke();
+            g.strokeStyle = '#a5834f'; g.lineWidth = 2; g.stroke();
+          }
+        }
+      }
+    }
+  };
+
   PM.drawTrunk = function (g, px, py, sd, leftIsTrunk, rightIsTrunk) {
     g.fillStyle = '#7a5236'; g.fillRect(px, py, 32, 32);
     const r = D.rng(sd);
