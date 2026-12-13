@@ -805,7 +805,7 @@
       }
       this.msg = '';
       const el = this.el = document.createElement('input');
-      el.type = 'text'; el.maxLength = 140; el.autocomplete = 'off'; el.placeholder = 'Type your recommendation, then press ENTER';
+      el.type = 'text'; el.maxLength = 50; el.autocomplete = 'off'; el.placeholder = 'Type your recommendation (up to 50 letters), then press ENTER';
       Object.assign(el.style, { position: 'fixed', fontFamily: 'PatrickHand, sans-serif', border: '3px solid #3a2a22', borderRadius: '10px', background: '#fffdf6',
         color: '#3a2a22', outline: 'none', boxSizing: 'border-box' });
       document.body.appendChild(el);
