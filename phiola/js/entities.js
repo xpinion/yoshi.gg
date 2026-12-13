@@ -280,7 +280,7 @@
     snake: { cd: 2.6, wind: 0.4, when: (e, p) => near(e, p, 240, 40), go: (e, game) => game.projectiles.push(new EnemyShot(e.x + e.w / 2 + e.facing * 14, e.y + 4, e.facing * 260, 0, 'venom', 0)) },
     bigsnake: { cd: 2.2, wind: 0.45, when: (e, p) => near(e, p, 150), go: (e) => { e.vx = e.facing * 380; e.act = 0.35; e.charge = 380; } },
     frog: { cd: 1.8, wind: 0.3, when: (e, p) => near(e, p, 95, 40), go: (e) => { e.tongue = 0.35; } },
-    eel: { cd: 2.2, wind: 0.3, when: (e, p) => p.inWater && near(e, p, 220, 90), go: (e, game, p) => { e.dart = 0.6; e.dartV = { x: Math.sign(p.cx - e.x) * 300, y: Math.sign(p.y - e.y) * 120 }; } },
+    eel: { cd: 2.2, wind: 0.3, when: (e, p) => p.inWater && near(e, p, 220, 90), go: (e, game, p) => { e.dart = 0.6; e.dartV = { x: Math.sign(p.cx - e.x) * 300 * e.pace, y: Math.sign(p.y - e.y) * 120 }; } },
     mole: { cd: 2.6, wind: 0.3, when: (e, p) => !e.under && near(e, p, 260, 120), go: (e, game, p) => { const dx = p.cx - e.x; game.projectiles.push(new EnemyShot(e.x + e.w / 2, e.y, dx / 0.8, -C().GRAVITY * 0.4, 'clod', 1)); } },
     guardmole: { cd: 3, wind: 0.5, when: (e, p) => near(e, p, 220), go: (e) => { e.act = 0.8; e.charge = 260; } },
   };
@@ -307,6 +307,7 @@
     constructor(kind, x, y, biome = 0) {
       const def = (ENEMY_TYPES[biome] || ENEMY_TYPES[0])[kind] || ENEMY_TYPES[0][kind] || ['eel', 'swim', 80];
       [this.look, this.ai, this.speed] = def;
+      this.pace = C().ENEMY_PACE[biome] || 1; this.speed *= this.pace;
       this.kind = kind; this.biome = biome; this.x = x; this.y = y; this.vx = 0; this.vy = 0;
       this.facing = -1; this.t = Math.random() * 10; this.dead = false; this.flash = 0;
       this.hp = 1; this.w = 28; this.h = 18; this.coins = 1; this.awake = false; this.timer = Math.random() * 1.5;
@@ -387,13 +388,13 @@
       }
       if (this.windT > 0) {
         this.windT -= dt;
-        if (this.windT <= 0) { atk.go(this, game, p); this.atkCd = atk.cd; if (this.ai === 'fly') return false; }
+        if (this.windT <= 0) { atk.go(this, game, p); this.atkCd = atk.cd / this.pace; if (this.ai === 'fly') return false; }
         return this.ai !== 'fly' && this.ai !== 'swim';
       }
       if (atk.when && this.atkCd <= 0 && atk.when(this, p, game)) {
         if (this.ai !== 'fly') this.facing = p.cx < this.x + this.w / 2 ? -1 : 1;
         this.windT = atk.wind; this.vx = 0;
-        if (atk.wind === 0) { atk.go(this, game, p); this.atkCd = atk.cd; }
+        if (atk.wind === 0) { atk.go(this, game, p); this.atkCd = atk.cd / this.pace; }
         return this.ai !== 'fly' && this.ai !== 'swim';
       }
       return false;

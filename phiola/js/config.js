@@ -58,6 +58,8 @@ PM.CONFIG = {
 
   // --- Damage by biome (hearts). Index 0 = sewer ... 4 = tunnels ---
   ENEMY_DAMAGE: [0.5, 1, 1, 1.5, 1.5],
+  // how fast enemies move and how often they attack, by biome (1 = normal, 1.3 = 30% more)
+  ENEMY_PACE: [1, 1, 1, 1.25, 1.35],
   BOSS_DAMAGE: [1, 1.5, 2, 2.5, 3],
 
   // --- Shop prices (coins) ---

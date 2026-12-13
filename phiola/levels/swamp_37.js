@@ -11,15 +11,15 @@ PM.LEVELS[37] = {
     "..P......................................................................................................................................................................r.........E..#",
     "###########wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww####################",
     "###########wwwwww##wwwww##wwwww##wwwwwwwwweww##wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwweww##wwwww##wwewwwwwwwwwwwwwww####################",
-    "###########wwwwww##wwwww##wwwww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwww####################",
-    "###########wwwwww##wwwww##wweww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwww####################",
+    "###########wwwwww##wwwww##wwwww##wwwwwwwwwwww##wwwwwwewwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwww####################",
+    "###########wwwwww##wwwww##wweww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwewwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwww####################",
     "###########wwwwww##wwwww##wwwww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwww####################",
-    "###########wwwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwww####################",
-    "###########wwwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wweww##wwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwewwwwwwwwwwwwweww##wwwwwwwwwwwwwwwwww####################",
+    "###########wwwwww##wwwwwwwwwwww##wwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwewwwwwwwwwww##wwwewwwwwwww##wwwwwwwwwwww##wwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwww####################",
+    "###########wwwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wweww##wwwwwwwwwwww##wwwww##wwwwwwwwwwww##wwwewwwwwwwwwwwwwwwwwwwewwwwwwwwwwwwweww##wwwwwwwwwwwwwwwwww####################",
     "###########wwwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwweww##wwwww##wwwww##wwwwwwwwwwww##wwwww##wwwww##wwwww##wwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wwewwwwwwww####################",
+    "###########wwwwwwwewwwwwwwwwwwwwwwewww##wwwwwwwwwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwww####################",
     "###########wwwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwww####################",
-    "###########wwwwwwwwwwwwwwwwwwwwwwwwwww##wwwwwwwwwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwwwwwwwwwww##wwwwwwwwwww####################",
-    "###########wwwwwwwwww^wwwwwwwwwwwwwwww##ww^wwwwwwwww##wwwww##wwwww##wwwww##wwwww##wwwww##wwwww##ww^ww##wwwww##wwwwwwwwwwwwwwwwwww##ww^wwwwwwwwwwwww^ww##wwwwwwwwwww####################",
+    "###########wwwwwwwwww^wwwwwwww^wwwwwww##ww^wwwww^www##www^w##wwwww##wwwww##^wwww##w^www##ww^ww##ww^ww##www^w##www^wwwwwwwwwwwwwww##ww^wwwwwwwwwwwww^ww##w^wwwwwwwww####################",
     "#######################################################################################################################################################################################"
   ]
 };
