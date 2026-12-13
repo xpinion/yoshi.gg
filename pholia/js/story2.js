@@ -44,7 +44,7 @@
     brutus_pre: "Brutus, the Queen's Royal Guard. He's tough and digs under you a lot. Same plan: dodge, stuck, SWIPE!",
     molequeen_pre: "This is it. The Mole Queen herself. Her weak spot is on her BACK. Swipe the flower pots to find earthworms, throw a worm away from you, and while she's munching, hit her from behind!",
     molequeen_p2: "She's digging underground now, just like Digby! Keep moving!",
-    molequeen_p3: "Dirt clods AND tiny moles! You've got this, Pholia!",
+    molequeen_p3: "Dirt clods AND tiny moles! You've got this, Phiola!",
     molequeen_p4: "WHAT?! A FOURTH phase?! She's way faster, rocks are falling, and you need to hit her back THREE times each worm! GO GO GO!",
   });
 
@@ -62,10 +62,10 @@
   );
 
   Object.assign(S.levelStart, {
-    11: [{ from: 'clyde', text: "Pholia, RUN! The Giant Flea is right behind us! You'll keep running automatically — just jump, duck and dash. Hold ← to slow down a little, → to speed up. DON'T let him catch you!" }],
+    11: [{ from: 'clyde', text: "Phiola, RUN! The Giant Flea is right behind us! You'll keep running automatically — just jump, duck and dash. Hold ← to slow down a little, → to speed up. DON'T let him catch you!" }],
     12: [{ from: 'bandit', text: "Bandit here! I'm stuck in a tin can somewhere in this wasteland. It echoes in here. ...here... ...here..." }],
     16: [{ from: 'bobby', text: "Bobby here. I just want to say: running from a flea? Iconic. Not in a good way." }],
-    21: [{ from: 'bobby', text: "Pholia, it's Bobby. I'm stuck in a bird's NEST. At the top of a tree. My fur is RUINED. Hurry up." }, { from: 'bandit', text: "Watch your step up there — no ground in the tall trees. Branches only!" }],
+    21: [{ from: 'bobby', text: "Phiola, it's Bobby. I'm stuck in a bird's NEST. At the top of a tree. My fur is RUINED. Hurry up." }, { from: 'bandit', text: "Watch your step up there — no ground in the tall trees. Branches only!" }],
     29: [{ from: 'clyde', text: "Look for a KITTY WAND right before the Bird Queen's nest. You'll need it!" }],
     31: [{ from: 'bandit', text: "Swamp time! There's water everywhere. You'll need a scuba suit... I bet there's one nearby!" }],
     32: [{ from: 'chalice', text: "Chalice here. I'm stuck in a bubble in this swamp. I've been selling things to fish. Business is slow." }],
@@ -78,7 +78,7 @@
   C.flea_defeated = [
     [
       { scene: { bg: 'wasteland', actors: [{ a: 'flea', x: 0.5, y: 0.85, s: 1, f: -1, eyes: 'x' }] }, caption: 'The Giant Flea is defeated!', speech: [{ who: 'flea', text: "Boing... I just wanted... a fluffy cat to live in..." }] },
-      { scene: { bg: 'wasteland', actors: [{ a: 'can', x: 0.5, y: 0.85 }, { a: 'bandit', x: 0.5, y: 0.82, s: 1.6, pose: 'sit' }] }, speech: [{ who: 'bandit', text: "PHOLIA! You got me out of the can! It smelled like old beans in there." }] },
+      { scene: { bg: 'wasteland', actors: [{ a: 'can', x: 0.5, y: 0.85 }, { a: 'bandit', x: 0.5, y: 0.82, s: 1.6, pose: 'sit' }] }, speech: [{ who: 'bandit', text: "PHIOLA! You got me out of the can! It smelled like old beans in there." }] },
     ],
     [
       { scene: { bg: 'wasteland', actors: [{ a: 'pholia', x: 0.3, y: 0.85, s: 1.6, eyes: 'happy' }, { a: 'clyde', x: 0.5, y: 0.85, s: 1.6, f: -1 }, { a: 'bandit', x: 0.7, y: 0.85, s: 1.6, f: -1, eyes: 'happy' }] }, caption: 'Bandit joins the team!', speech: [{ who: 'bandit', text: "Two rescued, three to go. And I have SO many facts about trees." }] },
@@ -118,7 +118,7 @@
       { scene: { bg: 'village', actors: [{ a: 'pholia', x: 0.3, y: 0.88, s: 1.6, eyes: 'happy' }, { a: 'tommy', x: 0.6, y: 0.88, s: 1.6, f: -1, eyes: 'happy' }] }, speech: [{ who: 'pholia', text: "Tommy! You were here the WHOLE time?!" }, { who: 'tommy', text: "I said I was waiting here! Every single time!" }] },
     ],
     [
-      { scene: { bg: 'village', actors: [{ a: 'confetti' }, { a: 'chalice', x: 0.12, y: 0.9, s: 1.3, pose: 'sit' }, { a: 'bobby', x: 0.27, y: 0.9, s: 1.3, pose: 'sit', eyes: 'happy' }, { a: 'pholia', x: 0.43, y: 0.9, s: 1.5, eyes: 'happy' }, { a: 'clyde', x: 0.58, y: 0.9, s: 1.3, f: -1, eyes: 'happy' }, { a: 'bandit', x: 0.73, y: 0.9, s: 1.3, f: -1, pose: 'sit' }, { a: 'tommy', x: 0.86, y: 0.9, s: 1.3, f: -1, eyes: 'happy' }, { a: 'gerald', x: 0.96, y: 0.92, s: 0.8 }] }, caption: 'Everyone is home! A celebration in the cat village!', speech: [{ who: 'bobby', text: "Final grade for the whole adventure: A-plus. ...Don't tell anyone I said that." }, { who: 'clyde', text: "Three cheers for Pholia! Mrow mrow MROW!" }] },
+      { scene: { bg: 'village', actors: [{ a: 'confetti' }, { a: 'chalice', x: 0.12, y: 0.9, s: 1.3, pose: 'sit' }, { a: 'bobby', x: 0.27, y: 0.9, s: 1.3, pose: 'sit', eyes: 'happy' }, { a: 'pholia', x: 0.43, y: 0.9, s: 1.5, eyes: 'happy' }, { a: 'clyde', x: 0.58, y: 0.9, s: 1.3, f: -1, eyes: 'happy' }, { a: 'bandit', x: 0.73, y: 0.9, s: 1.3, f: -1, pose: 'sit' }, { a: 'tommy', x: 0.86, y: 0.9, s: 1.3, f: -1, eyes: 'happy' }, { a: 'gerald', x: 0.96, y: 0.92, s: 0.8 }] }, caption: 'Everyone is home! A celebration in the cat village!', speech: [{ who: 'bobby', text: "Final grade for the whole adventure: A-plus. ...Don't tell anyone I said that." }, { who: 'clyde', text: "Three cheers for Phiola! Mrow mrow MROW!" }] },
     ],
     [
       { scene: { bg: 'night', actors: [{ a: 'pholia', x: 0.5, y: 0.88, s: 1.6, pose: 'sit' }] }, caption: 'That night, as everyone napped...', speech: [] },

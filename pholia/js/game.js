@@ -57,6 +57,29 @@
       } else this.beginLevel(this.state.level);
     }
 
+    // ---- level speedruns: any level beaten in any save, on its own, against that level's leaderboard.
+    // Runs use a throwaway state (state.speedrun) that is never written to a save slot.
+    openSpeedruns(level) {
+      const again = level != null;   // coming back from a run: same player, menu music back on
+      if (again) A().play('title');
+      this.mode = 'menu'; this.overlay = null;
+      const pick = (name) => { this.screen = new PM.UI.SpeedrunSelect(this, name, level, () => this.toTitle()); };
+      if (again) return pick(this.state.name);
+      if (!PM.Save.beatenAnywhere().size) {
+        this.screen = new PM.UI.MessageScreen('No levels unlocked yet', 'Beat a level in the main game and it shows up here, so you can race through it on its own.', () => this.toTitle(), { cat: 'sit' });
+        return;
+      }
+      const locked = PM.LB.lockedName();
+      if (locked) return pick(locked);
+      this.screen = new PM.UI.NameEntry(this, (name) => { PM.LB.rememberName(name); pick(name); }, () => this.toTitle());
+    }
+    // a fresh attempt: clock at zero, full hearts, no item or hats, so everyone races the same
+    startSpeedrun(n, name) {
+      this.state = { ...PM.Save.fresh(), name, speedrun: true, level: n, introSeen: true, scuba: n > 31, secretsFound: [0, 1, 2, 3, 4] };
+      this.radio = { queue: [], log: [] };
+      this.beginLevel(n);
+    }
+
     playCutscene(name, done) {
       this.mode = 'menu'; this.overlay = null;
       A().play(name === 'intro' ? 'cutscene-dark' : 'cutscene-' + name);
@@ -64,7 +87,7 @@
     }
 
     persist() {
-      if (!this.state) return;
+      if (!this.state || this.state.speedrun) return;
       if (this.mode === 'play' && this.level && this.levelStats) this.state.levelClock = { level: this.level.num, t: this.levelStats.clock };
       PM.Save.write(this.slot, this.state);
     }
@@ -77,7 +100,7 @@
       s.level = n;
       const biome = biomeOf(n);
       // snapshot at the start of a biome (used if all lives are lost)
-      if ((n - 1) % LEVELS_PER_BIOME === 0 && !isRetry && !s.replayReturn) {
+      if ((n - 1) % LEVELS_PER_BIOME === 0 && !isRetry && !s.replayReturn && !s.speedrun) {
         const snap = JSON.parse(JSON.stringify(s)); delete snap.biomeStart;
         snap.lives = C().START_LIVES; snap.hearts = C().START_HEARTS;
         s.biomeStart = snap;
@@ -156,7 +179,7 @@
       A().play('title');
       this.screen = new PM.UI.MessageScreen('You did it!', wasHard
         ? 'You beat Hard Mode with no checkpoints. Bobby is speechless. (That has never happened before.)'
-        : "Pholia made it home! HARD MODE is now unlocked — start a new game in an empty slot to try it. No checkpoints. Good luck, kitty.",
+        : "Phiola made it home! HARD MODE is now unlocked — start a new game in an empty slot to try it. No checkpoints. Good luck, kitty.",
         () => this.toTitle(), { cat: 'sit', bg: '#2a1f28' });
     }
 
@@ -173,6 +196,7 @@
       this.levelStats.coinTotal = this.coinTotal;
       this.player.frozen = true;
       const board = PM.LB.submitLevel(s, this.level.num, this.levelStats.clock);
+      if (s.speedrun) { this.overlay = new PM.UI.CompleteCard(this, this.levelStats, board, () => this.openSpeedruns(this.level.num)); return; }
       this.overlay = new PM.UI.CompleteCard(this, this.levelStats, board, () => {
         this.overlay = null;
         s.hearts = Math.max(s.hearts, 0.5);
@@ -291,20 +315,27 @@
       const p = this.player, s = this.state;
       if (p.dead) return;
       p.dead = true;
-      s.lives--; s.deathsTotal++;
+      if (!s.speedrun) s.lives--;
+      s.deathsTotal++;
       A().sfx('die');
-      this.particles.add({ kind: 'text', text: '-1 life', x: p.cx, y: p.y, life: 1.5, color: '#fff', size: 22 });
+      this.particles.add({ kind: 'text', text: s.speedrun ? 'oops!' : '-1 life', x: p.cx, y: p.y, life: 1.5, color: '#fff', size: 22 });
       this.deathTimer = 1.6;
     }
 
     afterDeath() {
       const s = this.state;
+      if (s.speedrun) {
+        // no lives to lose: straight back to the start (or the flag) with the clock still running
+        s.hearts = C().START_HEARTS; s.coins = this.levelStartSnapshot.coins; s.item = this.levelStartSnapshot.item;
+        this.beginLevel(this.level.num, true); this.bannerT = 0;
+        return;
+      }
       if (s.lives > 0) {
         s.hearts = C().START_HEARTS;
         s.coins = this.levelStartSnapshot.coins;
         s.item = this.levelStartSnapshot.item;
         this.mode = 'menu';
-        this.screen = new PM.UI.MessageScreen(`${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left`, (s.checkpoint ? 'Back to the checkpoint flag! ' : '') + (s.lives <= 2 ? "Careful, Pholia! A cat only gets nine." : 'Shake it off and try again!'), () => this.beginLevel(this.level.num, true), { cat: 'sit', bg: '#2a1f28' });
+        this.screen = new PM.UI.MessageScreen(`${s.lives} ${s.lives === 1 ? 'life' : 'lives'} left`, (s.checkpoint ? 'Back to the checkpoint flag! ' : '') + (s.lives <= 2 ? "Careful, Phiola! A cat only gets nine." : 'Shake it off and try again!'), () => this.beginLevel(this.level.num, true), { cat: 'sit', bg: '#2a1f28' });
         this.persist();
       } else {
         const b = s.biomeStart;
@@ -324,7 +355,7 @@
         PM.LB.submitRun(restore);
         this.mode = 'menu';
         A().play('cutscene-dark');
-        this.screen = new PM.UI.MessageScreen('Out of lives!', `All nine lives are used up... Pholia shakes off the dust and starts ${PM.BIOMES[biomeOf(restore.level)].name} again from the beginning, with nine fresh lives.`, () => this.beginLevel(restore.level, false), { cat: 'duck', eyes: 'closed', bg: '#1d1418', color: '#e2475b' });
+        this.screen = new PM.UI.MessageScreen('Out of lives!', `All nine lives are used up... Phiola shakes off the dust and starts ${PM.BIOMES[biomeOf(restore.level)].name} again from the beginning, with nine fresh lives.`, () => this.beginLevel(restore.level, false), { cat: 'duck', eyes: 'closed', bg: '#1d1418', color: '#e2475b' });
       }
     }
 
@@ -414,6 +445,7 @@
 
     // ============================================================ radio
     radioPush(from, text, important) {
+      if (this.state && this.state.speedrun) return;   // no interruptions while racing
       this.radio.queue.push({ from, text });
       A().sfx('radio');
       if (important && !this.overlay && this.mode === 'play') this.overlay = new PM.UI.RadioPanel(this);
@@ -442,7 +474,8 @@
       if (this.overlay) { this.overlay.update(dt); return; }
       const inp = I();
       if (inp.pressed('pause')) { this.overlay = new PM.UI.PauseMenu(this); A().sfx('select'); return; }
-      if (inp.pressed('radio')) { this.overlay = new PM.UI.RadioPanel(this); return; }
+      if (this.state.speedrun && inp.keyPressed('KeyR')) { A().sfx('select'); this.startSpeedrun(this.level.num, this.state.name); return; }
+      if (inp.pressed('radio') && !this.state.speedrun) { this.overlay = new PM.UI.RadioPanel(this); return; }
       if (PM.Editor && inp.keyPressed('F2')) { PM.Editor.open(this); return; }
 
       const p = this.player, L = this.level, t = C().TILE;
@@ -456,9 +489,9 @@
       // Decide stomps BEFORE bouncing, so landing on a pile of enemies squishes all of them.
       const falling = p.vy > 0, touching = this.enemies.filter((e) => !e.dead && !p.dead && !e.harmless && E().overlap(p, e));
       const stomped = touching.filter((e) => falling && (p.prevBottom - p.vy * dt <= e.y + 8 || p.y + p.h - e.y < 14));
-      // if Pholia is coming down on any of them, the others in the pile get squished too
+      // if Phiola is coming down on any of them, the others in the pile get squished too
       if (stomped.length) {
-        // the pile = anything under or right beside Pholia's paws, standing on the same ground
+        // the pile = anything under or right beside Phiola's paws, standing on the same ground
         const paws = { x: p.x - 10, y: p.y + p.h - 8, w: p.w + 20, h: 30 };
         const pile = this.enemies.filter((e) => !e.dead && !e.harmless && (stomped.includes(e) || (E().overlap(paws, e) && Math.abs((e.y + e.h) - (stomped[0].y + stomped[0].h)) < 24)));
         for (const e of pile) e.hit(e.hp, p.cx, this, 'stomp');

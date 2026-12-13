@@ -1,5 +1,5 @@
 // ============================================================
-//  PHOLIA'S MISSION — TWEAKABLE SETTINGS
+//  PHIOLA'S MISSION — TWEAKABLE SETTINGS
 //  Change numbers here to adjust how the game feels.
 //  (Speeds are in pixels per second. One tile = 32 pixels.)
 // ============================================================
@@ -11,7 +11,7 @@ PM.CONFIG = {
   HEIGHT: 540,
   TILE: 32,
 
-  // --- Pholia movement ---
+  // --- Phiola movement ---
   RUN_SPEED: 230,
   RUN_ACCEL: 2200,          // how fast she gets up to speed
   AIR_ACCEL: 1600,

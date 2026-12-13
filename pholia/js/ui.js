@@ -21,7 +21,7 @@
     for (let i = 0; i < s.maxArmor; i++) Dr.heart(ctx, 30 + (total + i) * 27, 28, 1.25, Math.max(0, Math.min(1, s.armor - i)), 'armor');
     // lives
     Dr.catFace(ctx, 30, 54, 9, 'pholia');
-    Dr.text(ctx, '× ' + s.lives, 44, 60, { size: 16 });
+    Dr.text(ctx, s.speedrun ? 'no limit' : '× ' + s.lives, 44, 60, { size: s.speedrun ? 13 : 16 });
     // coins
     Dr.coin(ctx, 112, 54, 0, 3);
     Dr.text(ctx, '' + s.coins, 126, 60, { size: 16 });
@@ -39,10 +39,16 @@
     }
     // timer + restarts (game overs), top right next to the walkie-talkie
     Dr.panel(ctx, W() - 250, 8, 160, 62, 706, 'rgba(255,248,232,0.92)');
+    if (s.speedrun) {
+      // speedruns: this level's clock, with tenths
+      Dr.text(ctx, PM.LB.fmtShort(g.levelStats.clock), W() - 170, 38, { size: 26, align: 'center' });
+      Dr.text(ctx, 'R = start over', W() - 170, 60, { size: 14, align: 'center', color: '#7a6a5a' });
+    } else {
     Dr.text(ctx, 'Time', W() - 236, 33, { size: 15, color: '#7a6a5a' });
     Dr.text(ctx, PM.LB.fmt(s.playTime), W() - 104, 34, { size: 20, align: 'right' });
     Dr.text(ctx, 'Restarts', W() - 236, 59, { size: 15, color: '#7a6a5a' });
     Dr.text(ctx, '' + (s.gameOvers || 0), W() - 104, 60, { size: 20, align: 'right', color: s.gameOvers ? '#c0392b' : Dr.INK });
+    }
     // walkie-talkie
     const unread = g.radio.queue.length > 0;
     const wx = W() - 50, wy = 42;
@@ -50,7 +56,7 @@
       ctx.save(); ctx.globalAlpha = 0.45 + Math.sin(g.time * 9) * 0.35;
       Dr.blob(ctx, wx, wy, 30, 30, 704, '#3fa8ff', 0); ctx.restore();
     }
-    Dr.item(ctx, 'walkie', wx, wy, 1.5, g.time);
+    if (!s.speedrun) Dr.item(ctx, 'walkie', wx, wy, 1.5, g.time);
     if (unread) {
       Dr.dot(ctx, wx + 16, wy - 22, 9, '#3fa8ff');
       Dr.text(ctx, '' + g.radio.queue.length, wx + 16, wy - 17, { size: 13, color: '#fff', align: 'center' });
@@ -115,7 +121,8 @@
 
   // ------------------------------------------------------------ PAUSE
   class PauseMenu {
-    constructor(g) { this.g = g; this.sel = 0; this.opts = ['Resume', 'Level select', 'Sound: ON', 'Restart level (costs a life)', 'Save & quit to title']; }
+    constructor(g) { this.g = g; this.sel = 0; this.opts = ['Resume', 'Level select', 'Sound: ON', 'Restart level (costs a life)', 'Save & quit to title'];
+      if (g.state.speedrun) this.opts = ['Resume', 'Start over (R)', 'Sound: ON', 'Quit to speedruns']; }
     update() {
       const inp = I();
       this.opts[2] = 'Sound: ' + (A().muted ? 'OFF' : 'ON');
@@ -125,6 +132,10 @@
       if (inp.keyPressed('Enter') || inp.keyPressed('KeyU')) {
         A().sfx('select');
         if (this.sel === 0) this.close();
+        else if (this.g.state.speedrun && this.sel !== 2) {
+          const g = this.g, n = g.level.num; this.close();
+          if (this.sel === 1) g.startSpeedrun(n, g.state.name); else g.openSpeedruns(n);
+        }
         else if (this.sel === 1) this.g.overlay = new LevelSelect(this.g, () => { this.g.overlay = this; });
         else if (this.sel === 2) A().toggleMute();
         else if (this.sel === 3) { this.close(); this.g.loseLife(); }
@@ -144,7 +155,8 @@
       });
       Dr.text(ctx, `Level ${this.g.level.num} — ${PM.BIOMES[this.g.level.biome].name}`, 250, 400, { size: 15, align: 'center', color: '#7a6a5a' });
       if (this.g.state.hard) Dr.text(ctx, 'HARD MODE — no checkpoints', 250, 450, { size: 15, align: 'center', color: '#c0392b' });
-      Dr.text(ctx, `Secret bell: ${this.g.state.secretsFound.includes(this.g.level.biome) ? 'found! ✓' : 'not found yet'}`, 250, 425, { size: 15, align: 'center', color: '#7a6a5a' });
+      if (this.g.state.speedrun) Dr.text(ctx, 'SPEEDRUN — the clock is paused', 250, 425, { size: 15, align: 'center', color: '#7a6a5a' });
+      else Dr.text(ctx, `Secret bell: ${this.g.state.secretsFound.includes(this.g.level.biome) ? 'found! ✓' : 'not found yet'}`, 250, 425, { size: 15, align: 'center', color: '#7a6a5a' });
       // controls
       Dr.panel(ctx, 470, 50, 430, 440, 830, '#fff8e8');
       Dr.text(ctx, 'Controls', 685, 100, { size: 28, align: 'center' });
@@ -165,7 +177,7 @@
   class LevelSelect {
     constructor(g, onBack) {
       this.g = g; this.onBack = onBack; this.t = 0;
-      const s = g.state, cur = Math.min(50, s.replayReturn || s.level);
+      const s = g.state, cur = s ? Math.min(50, s.replayReturn || s.level) : 1;
       this.sel = (g.level && g.mode === 'play') ? g.level.num : cur;
       this.msg = '';
     }
@@ -186,16 +198,17 @@
       if (inp.pressed('back')) { A().sfx('select'); I().clear(); return this.onBack(); }
       if (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU')) {
         const st = this.status(this.sel);
-        if (st === 'locked') { this.msg = 'Locked! Beat the levels before it first.'; A().sfx('nope'); return; }
+        if (st === 'locked') { this.msg = this.lockedMsg || 'Locked! Beat the levels before it first.'; A().sfx('nope'); return; }
         A().sfx('select'); I().clear();
-        this.g.playLevel(this.sel);
+        this.play(this.sel);
       }
     }
+    play(n) { this.g.playLevel(n); }
     draw(ctx) {
       const Dr = D();
       if (this.g.mode === 'play') dim(ctx, 0.7); else { ctx.fillStyle = '#2a1f28'; ctx.fillRect(0, 0, W(), H()); }
       Dr.panel(ctx, 30, 20, 900, 500, 870, '#fff8e8');
-      Dr.text(ctx, 'Level Select', 480, 62, { size: 32, align: 'center' });
+      Dr.text(ctx, this.title || 'Level Select', 480, 62, { size: 32, align: 'center' });
       for (let b = 0; b < 5; b++) {
         const y = 92 + b * 72;
         Dr.text(ctx, PM.BIOMES[b].name.replace('The ', ''), 50, y + 36, { size: 15, color: '#7a4a2a' });
@@ -217,10 +230,54 @@
           }
         }
       }
-      const data = PM.LEVELS[this.sel];
+      this.drawFooter(ctx);
+    }
+    drawFooter(ctx) {
+      const Dr = D(), data = PM.LEVELS[this.sel];
       const st = this.status(this.sel);
       Dr.text(ctx, this.msg || `Level ${this.sel}: ${st === 'locked' ? '???' : (data && data.name) || ''}${st === 'beaten' ? '  (replay — you\'ll come back here after)' : ''}`, 480, 480, { size: 17, align: 'center', color: this.msg ? '#c0392b' : '#3a2a22' });
       Dr.text(ctx, 'arrows: choose   ENTER: play   ESC: back      ★ = boss', 480, 506, { size: 13, align: 'center', color: '#7a6a5a' });
+    }
+  }
+
+  // ------------------------------------------------------------ LEVEL SPEEDRUNS (title menu, S)
+  // The level-select grid, with every level beaten in any save unlocked, plus your best and the record.
+  class SpeedrunSelect extends LevelSelect {
+    constructor(g, name, level, onBack) {
+      super(g, onBack);
+      this.name = name; this.title = 'Level Speedruns'; this.lockedMsg = 'Locked! Beat this level in the main game first.';
+      this.open = PM.Save.beatenAnywhere();
+      this.sel = level || Math.min(...this.open);
+      this.times = {}; this.waitSel = 0; this.waitT = 0;
+    }
+    status(n) { return this.open.has(n) ? 'beaten' : 'locked'; }
+    update(dt) {
+      // look a level's times up once the cursor has rested on it for a moment
+      if (this.waitSel !== this.sel) { this.waitSel = this.sel; this.waitT = 0; }
+      this.waitT += dt;
+      const n = this.sel;
+      if (this.waitT > 0.3 && this.open.has(n) && !this.times[n]) {
+        const tm = this.times[n] = { state: 'loading' };
+        PM.LB.level(n).then((rows) => {
+          const i = rows.findIndex((r) => String(r.name).toLowerCase() === this.name.toLowerCase());
+          Object.assign(tm, { state: 'ok', top: rows[0], mine: rows[i], rank: i + 1 });
+        }).catch(() => { tm.state = 'offline'; });
+      }
+      super.update(dt);
+    }
+    play(n) { this.g.startSpeedrun(n, this.name); }
+    drawFooter(ctx) {
+      const Dr = D(), n = this.sel, open = this.open.has(n), data = PM.LEVELS[n], tm = this.times[n], f = PM.LB.fmtShort;
+      Dr.text(ctx, this.msg || `Level ${n}: ${open ? (data && data.name) || '' : '???'}`, 480, 462, { size: 17, align: 'center', color: this.msg ? '#c0392b' : '#3a2a22' });
+      let line = '';
+      if (open) {
+        if (!tm || tm.state === 'loading') line = 'Looking up times...';
+        else if (tm.state === 'offline') line = "Couldn't reach the leaderboard (you can still play)";
+        else if (!tm.top) line = 'No times yet — be the first!';
+        else line = `${this.name}'s best: ${tm.mine ? `${f(tm.mine.time)}  (#${tm.rank})` : 'none yet'}      Record: ${f(tm.top.time)} by ${tm.top.name}`;
+      }
+      Dr.text(ctx, line, 480, 485, { size: 16, align: 'center', color: '#7a4a2a' });
+      Dr.text(ctx, 'arrows: choose   ENTER: race   ESC: back      ★ = boss', 480, 508, { size: 13, align: 'center', color: '#7a6a5a' });
     }
   }
 
@@ -273,6 +330,7 @@
     update(dt) {
       this.t += dt;
       scrollList(this.lb, dt, 10);
+      if (this.g.state.speedrun && this.t > 0.8 && I().keyPressed('KeyR')) { A().sfx('select'); I().clear(); this.g.startSpeedrun(this.g.level.num, this.g.state.name); return; }
       if (this.t > 0.8 && (I().keyPressed('Enter') || I().keyPressed('Space') || I().keyPressed('KeyU'))) { A().sfx('select'); this.onDone(); }
     }
     draw(ctx) {
@@ -298,7 +356,7 @@
         Dr.text(ctx, 'Bobby says:', 310, 357, { size: 14, color: '#7a6a5a' });
         Dr.wrap(ctx, this.line, 420, 17).forEach((l, i) => Dr.text(ctx, l, 310, 382 + i * 21, { size: 17 }));
       }
-      if (this.t > 1.4) Dr.text(ctx, 'ENTER to continue', 480, 465, { size: 15, align: 'center', color: '#7a6a5a' });
+      if (this.t > 1.4) Dr.text(ctx, this.g.state.speedrun ? 'R race again   ENTER pick a level' : 'ENTER to continue', 480, 465, { size: 15, align: 'center', color: '#7a6a5a' });
       ctx.restore();
       this.drawBoard(ctx);
     }
@@ -411,6 +469,7 @@
       }
       if (this.mode === 'title') {
         if (this.t > 0.4 && inp.keyPressed('KeyL')) { A().sfx('select'); this.g.screen = new Leaderboard(this.g, () => this.g.toTitle()); return; }
+        if (this.t > 0.4 && inp.keyPressed('KeyS')) { A().sfx('select'); I().clear(); this.g.openSpeedruns(); return; }
         if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) { this.mode = 'slots'; A().sfx('select'); }
         return;
       }
@@ -442,7 +501,7 @@
       Dr.poly(ctx, [[-10, 440], [300, 425], [600, 445], [970, 430], [970, 550], [-10, 550]], 3, '#8fc66a', 2.5, 2);
       if (this.mode === 'title') {
         ctx.save(); ctx.translate(w / 2, 170); ctx.rotate(Math.sin(t * 1.5) * 0.02);
-        Dr.text(ctx, "Pholia's Mission", 0, 0, { size: 78, align: 'center', color: '#f6a14b', outline: 10 });
+        Dr.text(ctx, "Phiola's Mission", 0, 0, { size: 78, align: 'center', color: '#f6a14b', outline: 10 });
         ctx.restore();
         Dr.text(ctx, 'a cat, a walkie-talkie, and a very long way home', w / 2, 225, { size: 19, align: 'center', color: '#5a4a3a' });
         Dr.text(ctx, 'A Game by Enzo Miller', w / 2, 260, { size: 20, align: 'center', color: '#fff8e8', outline: 5, outlineColor: '#7a4a2a' });
@@ -451,7 +510,8 @@
         Dr.cat(ctx, w * 0.5, 440, 'tommy', { pose: 'sit', t, scale: 1.5, facing: -1 });
         Dr.text(ctx, 'still waiting...', w * 0.5 + 20, 350, { size: 14, color: '#5a4a3a', align: 'center' });
         if (Math.floor(t * 2) % 2 === 0) Dr.text(ctx, 'Press ENTER to start', w / 2, 318, { size: 26, align: 'center', color: '#fff', outline: 6 });
-        Dr.text(ctx, 'L  Leaderboards', w / 2, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        Dr.text(ctx, 'S  Level Speedruns', w / 2 - 120, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        Dr.text(ctx, 'L  Leaderboards', w / 2 + 120, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
         return;
       }
       if (this.mode === 'difficulty') {
@@ -664,5 +724,5 @@
     }
   }
 
-  PM.UI = { drawHUD, RadioPanel, PauseMenu, LevelSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
+  PM.UI = { drawHUD, RadioPanel, PauseMenu, LevelSelect, SpeedrunSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
 })();

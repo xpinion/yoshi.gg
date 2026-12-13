@@ -8,10 +8,10 @@ PM.STORY = {
     bandit: { name: 'Bandit', color: '#3b3533', role: 'Item know-it-all' },
     tommy: { name: 'Tommy', color: '#c8702e', role: 'Waiting' },
     chalice: { name: 'Chalice', color: '#1d1a1c', role: 'Shopkeeper' },
-    pholia: { name: 'Pholia', color: '#e8893a', role: 'You!' },
+    pholia: { name: 'Phiola', color: '#e8893a', role: 'You!' },
   },
 
-  // Bandit explains things the first time Pholia meets them
+  // Bandit explains things the first time Phiola meets them
   bandit: {
     coin: "Bandit here. Those shiny paw-print coins? Chalice takes them at her shop. She does NOT take IOUs. I tried.",
     feather: "Bandit again. That's a FEATHER. Press Y to use it — it'll tickle your nose and you'll sneeze so hard you run super fast for 20 seconds.",
@@ -45,12 +45,12 @@ PM.STORY = {
     "Tommy here. Still waiting here.",
     "Still waiting.",
     "Still waiting here. Just so you know.",
-    "Pholia? It's Tommy. I'm still waiting.",
+    "Phiola? It's Tommy. I'm still waiting.",
     "Still waiting. I found a nice rock to sit on.",
     "Still waiting. I've named the rock Gerald.",
     "Gerald and I are still waiting.",
     "Still waiting. Gerald says hi.",
-    "Hey Pholia, quick question: are you almost here? ...Okay. Still waiting.",
+    "Hey Phiola, quick question: are you almost here? ...Okay. Still waiting.",
     "Still waiting. Gerald and I have started a book club.",
     "Still waiting. The book club has 2 members. We're very exclusive.",
     "Still waiting. Gerald finished the book before me. Show-off.",
@@ -95,10 +95,10 @@ PM.STORY = {
 
   // Pre-level radio chatter (by level number). Optional.
   levelStart: {
-    1: [{ from: 'bandit', text: "Pholia?! It's Bandit! Is this thing on? We all fell into different holes when the ground shook. You're in the SEWER. Walk to the right and find a way back up!" }],
+    1: [{ from: 'bandit', text: "Phiola?! It's Bandit! Is this thing on? We all fell into different holes when the ground shook. You're in the SEWER. Walk to the right and find a way back up!" }],
     2: [{ from: 'bobby', text: "Bobby here. I'll be grading your performance at the end of every level. You're welcome." }],
     3: [{ from: 'clyde', text: "Clyde here! I'm stuck somewhere in this sewer too. I can hear something big and squeaky nearby... Keep coming!" }],
-    6: [{ from: 'clyde', text: "The squeaking is getting LOUDER. I think I'm in some kind of cage. Hurry, Pholia!" }],
+    6: [{ from: 'clyde', text: "The squeaking is getting LOUDER. I think I'm in some kind of cage. Hurry, Phiola!" }],
     9: [{ from: 'bandit', text: "One more level until the big squeaker. Chalice said she'll see you after the next biome's mini-boss. She also said 'no refunds.'" }],
   },
 
@@ -129,13 +129,13 @@ PM.STORY = {
       ],
       [
         { scene: 'sewerWake', caption: 'Somewhere in the sewer...', speech: [{ who: 'pholia', text: "Ow... where am I? Everyone? Hello?" }] },
-        { scene: 'walkie', speech: [{ who: 'bandit', text: "*kzzzt* Pholia! Use the walkie-talkie! We've all got one! *kzzt*" }, { who: 'pholia', text: "I'm coming for you guys. All of you!" }] },
+        { scene: 'walkie', speech: [{ who: 'bandit', text: "*kzzzt* Phiola! Use the walkie-talkie! We've all got one! *kzzt*" }, { who: 'pholia', text: "I'm coming for you guys. All of you!" }] },
       ],
     ],
     ratking_defeated: [
       [
         { scene: 'ratKingDown', caption: 'The Rat King is defeated!', speech: [{ who: 'ratking', text: "My crown... it's crooked... I need a nap..." }] },
-        { scene: 'clydeCage', speech: [{ who: 'clyde', text: "Pholia!! You did it! Now get me out of this cheese-smelling cage!" }] },
+        { scene: 'clydeCage', speech: [{ who: 'clyde', text: "Phiola!! You did it! Now get me out of this cheese-smelling cage!" }] },
       ],
       [
         { scene: 'clydeFree', caption: 'Clyde is free!', speech: [{ who: 'clyde', text: "I'm sticking with you. I know a LOT about big scary things." }, { who: 'pholia', text: "Welcome to the team, Clyde!" }] },

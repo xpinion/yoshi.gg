@@ -43,6 +43,16 @@
       try { localStorage.setItem(KEY + slot, JSON.stringify(data)); } catch (e) { /* storage full / private mode */ }
     },
     erase(slot) { localStorage.removeItem(KEY + slot); },
+    // every level beaten in any save slot (what the Level Speedruns screen unlocks)
+    beatenAnywhere() {
+      const all = new Set();
+      for (let i = 0; i < 3; i++) {
+        const s = this.load(i); if (!s) continue;
+        s.beaten.forEach((n) => all.add(n));
+        if (!s.beaten.length) for (let n = 1; n < (s.replayReturn || s.level); n++) all.add(n);   // saves from before 'beaten' existed
+      }
+      return all;
+    },
     // Unlocks are shared by every slot in this browser (e.g. Hard Mode after beating the game)
     unlocked(name) { try { return !!(JSON.parse(localStorage.getItem('pholias-mission-unlocks')) || {})[name]; } catch (e) { return false; } },
     unlock(name) {

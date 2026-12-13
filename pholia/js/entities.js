@@ -1,4 +1,4 @@
-// Pholia, enemies, pickups, platforms, hazards and particles.
+// Phiola, enemies, pickups, platforms, hazards and particles.
 (function () {
   const C = () => PM.CONFIG;
   const D = () => PM.Draw;
@@ -549,7 +549,7 @@
     }
   }
 
-  // Kitty wand / earthworm thrown by Pholia. Lands as a pickup again.
+  // Kitty wand / earthworm thrown by Phiola. Lands as a pickup again.
   class Thrown {
     constructor(kind, x, y, vx, vy) { this.kind = kind; this.x = x; this.y = y; this.vx = vx; this.vy = vy; this.w = 24; this.h = 24; this.t = 0; this.dead = false; }
     update(dt, game) {

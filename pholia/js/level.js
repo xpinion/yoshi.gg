@@ -5,7 +5,7 @@
 //   ^  spikes           ~  sludge (hurts)        x  crumbling boards
 //   B  cracked brick (swipe to break)            C  crate (swipe for coins)
 //   o  coin             L  secret golden bell (extra life)
-//   P  Pholia start     E  exit                  S  sign
+//   P  Phiola start     E  exit                  S  sign
 //   K  checkpoint flag (put one before each major boss)
 //   w  water (swim with the scuba suit)  t  tree trunk (background)
 //   U  scuba suit    W  kitty wand    e  eel (swims in water)
