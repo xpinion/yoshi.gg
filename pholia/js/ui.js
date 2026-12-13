@@ -8,6 +8,14 @@
 
   function dim(ctx, a = 0.55) { ctx.fillStyle = `rgba(20,14,12,${a})`; ctx.fillRect(0, 0, W(), H()); }
 
+  // text with a player's name at the end, plus a small "(Game Dev)" if it's the game's maker (CONFIG.GAME_DEV)
+  function nameText(ctx, str, name, x, y, o) {
+    D().text(ctx, str, x, y, o);
+    if (String(name).toLowerCase() !== C().GAME_DEV.toLowerCase()) return;
+    const w = ctx.measureText(str).width;
+    D().text(ctx, '(Game Dev)', x + w + 6, y, { size: Math.round(o.size * 0.78), color: '#2a7ab0' });
+  }
+
   // ------------------------------------------------------------ HUD
   function drawHUD(ctx, g) {
     const Dr = D(), s = g.state, p = g.player;
@@ -300,7 +308,7 @@
       const medal = ['#f5c542', '#c9ced6', '#d8955a'][i];
       if (medal) Dr.dot(ctx, x + 12, ry + rowH / 2 - 3, 11, medal);
       Dr.text(ctx, '' + (i + 1), x + 12, ry + rowH / 2 + 3, { size: 15, align: 'center' });
-      Dr.text(ctx, r.name + (r.hard ? ' ★' : ''), x + 34, ry + rowH / 2 + 3, { size: 17, color: r.hard ? '#a02a2a' : Dr.INK });
+      nameText(ctx, r.name + (r.hard ? ' ★' : ''), r.name, x + 34, ry + rowH / 2 + 3, { size: 17, color: r.hard ? '#a02a2a' : Dr.INK });
       Dr.text(ctx, value(r), x + w, ry + rowH / 2 + 3, { size: 17, align: 'right' });
     });
     if (!lb.rows.length) Dr.text(ctx, 'No times yet — be the first!', x + w / 2, y + 60, { size: 17, align: 'center', color: '#7a6a5a' });
@@ -534,7 +542,7 @@
       for (let i = 0; i < 3; i++) {
         const s = PM.Save.load(i), y = 110 + i * 120;
         Dr.panel(ctx, w / 2 - 280, y, 560, 100, 600 + i, i === this.sel ? '#ffe58a' : '#fff8e8');
-        Dr.text(ctx, `Slot ${i + 1}` + (s && s.name ? ` — ${s.name}` : ''), w / 2 - 250, y + 34, { size: 22 });
+        nameText(ctx, `Slot ${i + 1}` + (s && s.name ? ` — ${s.name}` : ''), s ? s.name : '', w / 2 - 250, y + 34, { size: 22 });
         if (s) {
           const b = PM.BIOMES[Math.min(4, Math.floor((s.level - 1) / 10))];
           Dr.text(ctx, `Level ${s.level} — ${b ? b.name : ''}`, w / 2 - 250, y + 66, { size: 17, bold: false });
@@ -792,7 +800,7 @@
       else lb.rows.slice(lb.scroll, lb.scroll + 4).forEach((r, k) => {
         const y = 110 + k * 77;
         if (k) { ctx.fillStyle = '#e4d8c0'; ctx.fillRect(120, y - 2, 720, 2); }
-        Dr.text(ctx, r.name, 122, y + 20, { size: 16, color: '#c0583e' });
+        nameText(ctx, r.name, r.name, 122, y + 20, { size: 16, color: '#c0583e' });
         if (r.date) Dr.text(ctx, new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 838, y + 20, { size: 14, align: 'right', color: '#7a6a5a' });
         // very long words are split so they can't run off the page
         Dr.wrap(ctx, r.text.replace(/(\S{40})(?=\S)/g, '$1 '), 700, 18).slice(0, 2).forEach((l, i) => Dr.text(ctx, l, 122, y + 42 + i * 22, { size: 18 }));

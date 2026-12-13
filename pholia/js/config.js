@@ -67,6 +67,9 @@ PM.CONFIG = {
   MUSIC_VOLUME: 0.5,
   SFX_VOLUME: 0.6,
 
+  // --- Credits ---
+  GAME_DEV: 'Enzoluvscats', // this player gets a "(Game Dev)" tag next to their name
+
   // --- Debug ---
   SHOW_HITBOXES: false,
 };
