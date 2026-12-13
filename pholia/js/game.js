@@ -37,14 +37,20 @@
       if (!existing) this.state.hard = !!opts.hard;
       if (!this.state.runId) this.state.runId = PM.LB.newRunId();
       const locked = PM.LB.lockedName();
-      if (locked && this.state.name !== locked) { this.state.name = locked; this.persist(); }   // this computer's name, on every save
-      if (!this.state.name) {
-        // every save needs a leaderboard name (older saves are asked the first time they're loaded)
-        this.mode = 'menu';
-        this.screen = new PM.UI.NameEntry(this, (name) => { this.state.name = name; PM.LB.rememberName(name); this.persist(); this.continueSlot(); }, () => this.toTitle());
-        return;
-      }
-      this.continueSlot();
+      if (locked) this.state.name = locked;   // this computer's name, on every save
+      // every save needs a leaderboard name (older saves are asked the first time they're loaded)
+      this.signIn(this.state.name, (name) => { this.state.name = name; this.persist(); this.continueSlot(); }, () => this.toTitle());
+    }
+
+    // Make sure we're playing as a name that's really ours, then done(name).
+    // name = the one to use, or empty to ask. ESC on the PIN goes to the name box, ESC there calls back().
+    signIn(name, done, back) {
+      if (PM.LB.signedIn(name)) return done(name);
+      this.mode = 'menu';
+      const finish = (n) => { PM.LB.rememberName(n); done(n); };
+      const askName = (start) => { this.screen = new PM.UI.NameEntry(this, askPin, back, start); };
+      const askPin = (n) => { this.screen = new PM.UI.PinEntry(this, n, finish, () => askName(n)); };
+      if (name) askPin(name); else askName();
     }
 
     continueSlot() {
@@ -70,8 +76,7 @@
         this.screen = new PM.UI.MessageScreen('No levels unlocked yet', 'Beat a level in the main game and it shows up here, so you can race through it on its own.', () => this.toTitle(), { cat: 'sit' });
         return;
       }
-      if (locked) return pick(locked);
-      this.screen = new PM.UI.NameEntry(this, (name) => { PM.LB.rememberName(name); pick(name); }, () => this.toTitle());
+      this.signIn(locked, pick, () => this.toTitle());
     }
     // a fresh attempt: clock at zero, full hearts, no item or hats, so everyone races the same
     startSpeedrun(n, name) {

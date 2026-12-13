@@ -324,7 +324,7 @@
         if (!d || d.error) throw new Error(d && d.error);
         Object.assign(this.lb, { state: 'ok', rows: d.rows || [], rank: d.rank || 0, total: d.total || 0, best: d.best });
         if (this.lb.rank > 10) this.lb.scroll = Math.min(this.lb.rank - 5, Math.max(0, this.lb.rows.length - 10));
-      }).catch(() => { this.lb.state = 'offline'; });
+      }).catch((e) => { this.lb.state = e && e.message === 'key' ? 'signin' : 'offline'; });
       const par = g.level.data.par || 90;
       let score = 100;
       score -= stats.hits * 8;
@@ -379,7 +379,7 @@
       const mine = slower ? `${this.g.state.name}: ${PM.LB.fmtShort(this.myTime)}  (best ${PM.LB.fmtShort(lb.best)})` : `${this.g.state.name}: ${PM.LB.fmtShort(this.myTime)}` + (lb.state === 'ok' && lb.best != null ? '  NEW BEST!' : '');
       Dr.text(ctx, mine + (lb.rank ? `   #${lb.rank} of ${lb.total}` : ''), x + w / 2, y + 62, { size: 15, align: 'center', color: '#7a4a2a' });
       if (lb.state !== 'ok') {
-        Dr.text(ctx, lb.state === 'loading' ? 'Loading...' : "Couldn't reach the leaderboard", x + w / 2, y + 200, { size: 17, align: 'center', color: '#7a6a5a' });
+        Dr.text(ctx, lb.state === 'loading' ? 'Loading...' : lb.state === 'signin' ? 'Reload the game and sign in to post times' : "Couldn't reach the leaderboard", x + w / 2, y + 200, { size: 17, align: 'center', color: '#7a6a5a' });
         return;
       }
       drawRows(ctx, lb, x + 14, y + 92, w - 28, 10, (r) => PM.LB.fmtShort(r.time), (r, i) => i + 1 === lb.rank);
@@ -573,10 +573,10 @@
 
   // ------------------------------------------------------------ username entry (a real text box over the canvas)
   class NameEntry {
-    constructor(g, onDone, onBack) {
+    constructor(g, onDone, onBack, start) {
       this.g = g; this.onDone = onDone; this.onBack = onBack; this.t = 0; this.err = '';
       const el = this.el = document.createElement('input');
-      el.type = 'text'; el.maxLength = 16; el.value = PM.LB.shared ? '' : PM.LB.lastName(); el.autocomplete = 'off'; el.spellcheck = false;
+      el.type = 'text'; el.maxLength = 16; el.value = start != null ? start : PM.LB.shared ? '' : PM.LB.lastName(); el.autocomplete = 'off'; el.spellcheck = false;
       Object.assign(el.style, { position: 'fixed', fontFamily: 'PatrickHand, sans-serif', textAlign: 'center', border: '3px solid #3a2a22',
         borderRadius: '10px', background: '#fffdf6', color: '#3a2a22', outline: 'none', padding: '0', boxSizing: 'border-box' });
       document.body.appendChild(el);
@@ -594,7 +594,7 @@
     }
     submit() {
       const n = PM.LB.cleanName(this.el.value);
-      if (!n) { this.err = 'Type a name first! (letters and numbers)'; A().sfx('nope'); return; }
+      if (!/[A-Za-z0-9]/.test(n)) { this.err = 'Type a name first! (letters and numbers)'; A().sfx('nope'); return; }
       A().sfx('select'); this.close(); I().clear(); this.onDone(n);
     }
     close() { this.el.remove(); window.removeEventListener('resize', this.onResize); }
@@ -604,9 +604,62 @@
       const g = ctx.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#9fd4f0'); g.addColorStop(1, '#f5e6c8');
       ctx.fillStyle = g; ctx.fillRect(0, 0, w, H());
       Dr.text(ctx, "What's your name?", w / 2, 150, { size: 44, align: 'center', color: '#fff', outline: 8 });
-      Dr.text(ctx, PM.LB.shared ? 'It goes on the leaderboards with your times.' : "It goes on the leaderboards — and it's yours for every game on this computer, so pick a good one!", w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
+      Dr.text(ctx, PM.LB.shared ? 'It goes on the leaderboards with your times. Every player needs a different name.' : "It goes on the leaderboards — and it's yours for every game on this computer, so pick a good one!", w / 2, 200, { size: 19, align: 'center', color: '#5a4a3a' });
       if (this.err) Dr.text(ctx, this.err, w / 2, 330, { size: 17, align: 'center', color: '#c0392b' });
       Dr.text(ctx, 'ENTER ok   ESC back', w / 2, 370, { size: 15, align: 'center', color: '#5a4a3a' });
+      Dr.cat(ctx, w / 2, 490, 'pholia', { pose: 'sit', t: this.t, scale: 1.6 });
+    }
+  }
+
+  // ------------------------------------------------------------ PIN for a username (every name belongs to one player)
+  class PinEntry extends NameEntry {
+    constructor(g, name, onDone, onBack) {
+      super(g, onDone, onBack, '');
+      this.name = name; this.status = null;   // null while checking, then 'free' | 'old' | 'taken'
+      const el = this.el;
+      el.maxLength = 4; el.inputMode = 'numeric'; el.style.letterSpacing = '0.3em'; el.style.visibility = 'hidden';
+      el.addEventListener('input', () => { el.value = el.value.replace(/[^0-9]/g, ''); });
+      PM.LB.nameStatus(name).then((st) => {
+        if (!this.el.isConnected) return;   // already left this screen
+        if (st === 'bad') { this.close(); I().clear(); this.onBack(); this.g.screen.err = "That name can't be used. Try another one!"; return; }
+        this.status = st; el.style.visibility = ''; el.focus();
+      }).catch(() => {
+        // no internet: play now, sort the name out another day
+        if (!this.el.isConnected) return;
+        PM.LB.playOffline(name); this.close(); I().clear(); this.onDone(name);
+      });
+    }
+    update(dt) {
+      // the box can't take keys while it's hidden, so ESC has to work from here too
+      if (!this.status && I().pressed('back')) { this.close(); I().clear(); return this.onBack(); }
+      super.update(dt);
+    }
+    submit() {
+      const pin = this.el.value;
+      if (!this.status || this.busy) return;
+      if (pin.length !== 4) { this.err = 'A PIN is 4 numbers.'; A().sfx('nope'); return; }
+      this.busy = true; this.err = '';
+      PM.LB.login(this.name, pin, this.status !== 'taken').then((d) => {
+        this.busy = false;
+        if (!this.el.isConnected) return;
+        if (d.ok) { A().sfx('oneup'); this.close(); I().clear(); return this.onDone(d.name); }
+        A().sfx('nope'); this.el.value = '';
+        if (d.error === 'taken') { this.status = 'taken'; return; }
+        this.err = { pin: `Wrong PIN. ${d.left} ${d.left === 1 ? 'try' : 'tries'} left.`, wait: 'Too many wrong PINs. Try again in an hour.',
+          old: "Someone already plays with this name. If it's you, set the PIN on the computer where you play." }[d.error] || "That didn't work. Try again in a bit.";
+      }).catch(() => { this.busy = false; this.err = "Couldn't reach the internet. Try again."; });
+    }
+    draw(ctx) {
+      const Dr = D(), w = W(), st = this.status;
+      const g = ctx.createLinearGradient(0, 0, 0, H()); g.addColorStop(0, '#9fd4f0'); g.addColorStop(1, '#f5e6c8');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, H());
+      const title = !st ? 'Checking the name...' : st === 'taken' ? `${this.name} is taken!` : `Pick a PIN, ${this.name}!`;
+      Dr.text(ctx, title, w / 2, 130, { size: 42, align: 'center', color: '#fff', outline: 8 });
+      const lines = !st ? [] : st === 'taken' ? ['Is that you? Type your PIN.', 'Not you? Press ESC and pick a different name.']
+        : ['Any 4 numbers. It keeps other people from using your name.', "Remember it! You'll need it to play as you on another computer."];
+      lines.forEach((l, i) => Dr.text(ctx, l, w / 2, 178 + i * 26, { size: 19, align: 'center', color: '#5a4a3a' }));
+      if (this.busy || this.err) Dr.text(ctx, this.busy ? 'Checking...' : this.err, w / 2, 330, { size: 17, align: 'center', color: this.busy ? '#5a4a3a' : '#c0392b' });
+      Dr.text(ctx, st ? 'ENTER ok   ESC different name' : 'ESC back', w / 2, 370, { size: 15, align: 'center', color: '#5a4a3a' });
       Dr.cat(ctx, w / 2, 490, 'pholia', { pose: 'sit', t: this.t, scale: 1.6 });
     }
   }
@@ -745,9 +798,9 @@
       PM.LB.ideas().then((rows) => { this.lb.rows = rows; this.lb.state = 'ok'; }).catch(() => { this.lb.state = 'offline'; });
     }
     write() {
-      if (!this.name) {
+      if (!PM.LB.signedIn(this.name)) {
         // first time here (or the shared family computer): who's posting?
-        this.g.screen = new NameEntry(this.g, (name) => { this.name = name; PM.LB.rememberName(name); this.g.screen = this; this.write(); }, () => { this.g.screen = this; });
+        this.g.signIn(this.name, (name) => { this.name = name; this.g.screen = this; this.write(); }, () => { this.g.screen = this; });
         return;
       }
       this.msg = '';
@@ -778,6 +831,7 @@
       PM.LB.postIdea(this.name, text).then((d) => {
         done();
         if (d.ok) { Object.assign(this.lb, { rows: d.rows, state: 'ok', scroll: 0 }); this.closeBox(); I().clear(); return this.say('Posted! Thanks for the idea.', true); }
+        if (d.error === 'key') { this.closeBox(); I().clear(); return this.say('Please sign in again: press ENTER and type your PIN.', false); }
         this.say({ words: "Let's keep it friendly — try different words.", private: 'No links, emails or phone numbers, please.', short: 'Tell us a little more!',
           repeat: 'Somebody already posted that one!', busy: "That's a lot of ideas for one day! Try again tomorrow." }[d.error] || "That didn't work. Try again in a bit.", false);
       }).catch(() => { done(); this.say("Couldn't reach the internet. Try again in a bit.", false); });
@@ -812,5 +866,5 @@
     }
   }
 
-  PM.UI = { Ideas, drawHUD, RadioPanel, PauseMenu, LevelSelect, SpeedrunSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
+  PM.UI = { Ideas, drawHUD, RadioPanel, PauseMenu, LevelSelect, SpeedrunSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, PinEntry, Leaderboard, SaveCode, dim };
 })();

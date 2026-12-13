@@ -9,6 +9,22 @@
   // text/plain keeps the browser from sending a CORS preflight, which Apps Script can't answer
   const post = (body) => fetch(URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) }).then((r) => r.json());
 
+  // usernames belong to one player each (a PIN proves it). Signing in gives this browser a key for the name,
+  // which goes along with everything posted under it.
+  const KEYS = 'pholias-mission-keys';
+  const canon = (n) => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/0/g, 'o').replace(/1/g, 'l');
+  const keys = () => { try { return JSON.parse(localStorage.getItem(KEYS)) || {}; } catch (e) { return {}; } };
+  function setKey(name, key) {
+    const k = keys(); if (key) k[canon(name)] = key; else delete k[canon(name)];
+    try { localStorage.setItem(KEYS, JSON.stringify(k)); } catch (e) { /* ignore */ }
+  }
+  const postAs = (body) => post({ ...body, key: keys()[canon(body.name)] }).then((d) => {
+    if (d && d.error === 'key') setKey(body.name, null);   // the PIN was reset: ask for it again next time
+    return d;
+  });
+  let offlineAs = null;   // playing without signing in because the internet was down (until the page is reloaded)
+  const soon = (p) => Promise.race([p, new Promise((r, no) => setTimeout(() => no(new Error('slow')), 12000))]);
+
   function fmt(t) {
     t = Math.max(0, t || 0);
     const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = Math.floor(t % 60);
@@ -28,6 +44,14 @@
 
   PM.LB = {
     PENALTY, reached, fmt, fmtShort, newRunId, shared,
+    signedIn(name) { return !!name && (!!keys()[canon(name)] || offlineAs === canon(name)); },
+    playOffline(name) { offlineAs = canon(name); },
+    nameStatus(name) { return soon(get('name=' + encodeURIComponent(name))).then((d) => { if (!d.status) throw new Error('bad reply'); return d.status; }); },
+    login(name, pin, create) {
+      // run ids from this browser's saves prove that an older name (from before PINs) is ours
+      const runIds = [0, 1, 2].map((i) => PM.Save.load(i)).filter((s) => s && (!shared || canon(s.name) === canon(name))).map((s) => s.runId);
+      return soon(post({ type: 'login', name, pin, create: !!create, runIds })).then((d) => { if (d.ok) setKey(d.name, d.key); return d; });
+    },
     lockedName() { return shared ? '' : PM.LB.lastName(); },
     lastName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } },
     rememberName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } },
@@ -40,17 +64,17 @@
     level(n) { return get('level=' + n).then((d) => d.rows || []); },
     // recommendations: short public posts from players
     ideas() { return get('ideas=1').then((d) => { if (!d.rows) throw new Error('bad reply'); return d.rows; }); },
-    postIdea(name, text) { return post({ type: 'idea', name, text }); },
+    postIdea(name, text) { return postAs({ type: 'idea', name, text }); },
     // save transfers: park a save online under a short one-use code, or pick one up
     stash(save) { return post({ type: 'stash', save: JSON.stringify(save) }).then((d) => { if (!d.code) throw new Error(d.error); return d; }); },
     claim(code) { return post({ type: 'claim', code }).then((d) => { if (!d.save) throw new Error(d.error); return JSON.parse(d.save); }); },
     submitLevel(s, level, time) {
       if (!s.name) return Promise.reject(new Error('no name'));
-      return post({ type: 'level', name: s.name, level, time, hard: !!s.hard, runId: s.runId });
+      return postAs({ type: 'level', name: s.name, level, time, hard: !!s.hard, runId: s.runId });
     },
     submitRun(s, finished) {
       if (!s || !s.name) return Promise.resolve();
-      return post({ type: 'run', runId: s.runId, name: s.name, level: finished ? 51 : reached(s), time: s.playTime, gameOvers: s.gameOvers || 0, finished: !!finished, hard: !!s.hard })
+      return postAs({ type: 'run', runId: s.runId, name: s.name, level: finished ? 51 : reached(s), time: s.playTime, gameOvers: s.gameOvers || 0, finished: !!finished, hard: !!s.hard })
         .catch(() => { /* offline: the next update sends the latest numbers anyway */ });
     },
   };

@@ -2,7 +2,7 @@
 (function () {
   const biomes = ['sewer', 'wasteland', 'trees', 'swamp', 'tunnels'];
   for (let i = 1; i <= 50; i++) {
-    const f = 'levels/' + biomes[Math.floor((i - 1) / 10)] + '_' + String(i).padStart(2, '0') + '.js?v=1797184974';
+    const f = 'levels/' + biomes[Math.floor((i - 1) / 10)] + '_' + String(i).padStart(2, '0') + '.js?v=1797185402';
     document.write('<script src="' + f + '"><\/script>');
   }
 })();
