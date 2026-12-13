@@ -38,6 +38,9 @@
       return this.board('furthest').then((rows) => { const r = rows.find((x) => String(x.name).toLowerCase() === name.toLowerCase()); return r ? Number(r.level) || 0 : 0; });
     },
     level(n) { return get('level=' + n).then((d) => d.rows || []); },
+    // recommendations: short public posts from players
+    ideas() { return get('ideas=1').then((d) => { if (!d.rows) throw new Error('bad reply'); return d.rows; }); },
+    postIdea(name, text) { return post({ type: 'idea', name, text }); },
     // save transfers: park a save online under a short one-use code, or pick one up
     stash(save) { return post({ type: 'stash', save: JSON.stringify(save) }).then((d) => { if (!d.code) throw new Error(d.error); return d; }); },
     claim(code) { return post({ type: 'claim', code }).then((d) => { if (!d.save) throw new Error(d.error); return JSON.parse(d.save); }); },

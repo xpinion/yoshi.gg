@@ -471,6 +471,7 @@
       }
       if (this.mode === 'title') {
         if (this.t > 0.4 && inp.keyPressed('KeyL')) { A().sfx('select'); this.g.screen = new Leaderboard(this.g, () => this.g.toTitle()); return; }
+        if (this.t > 0.4 && inp.keyPressed('KeyR')) { A().sfx('select'); I().clear(); this.g.screen = new Ideas(this.g, () => this.g.toTitle()); return; }
         if (this.t > 0.4 && inp.keyPressed('KeyS')) { A().sfx('select'); I().clear(); this.g.openSpeedruns(); return; }
         if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) { this.mode = 'slots'; A().sfx('select'); }
         return;
@@ -512,8 +513,9 @@
         Dr.cat(ctx, w * 0.5, 440, 'tommy', { pose: 'sit', t, scale: 1.5, facing: -1 });
         Dr.text(ctx, 'still waiting...', w * 0.5 + 20, 350, { size: 14, color: '#5a4a3a', align: 'center' });
         if (Math.floor(t * 2) % 2 === 0) Dr.text(ctx, 'Press ENTER to start', w / 2, 318, { size: 26, align: 'center', color: '#fff', outline: 6 });
-        Dr.text(ctx, 'S  Level Speedruns', w / 2 - 120, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
-        Dr.text(ctx, 'L  Leaderboards', w / 2 + 120, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        Dr.text(ctx, 'S  Level Speedruns', w / 2 - 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        Dr.text(ctx, 'R  Recommendations', w / 2 + 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        Dr.text(ctx, 'L  Leaderboards', w / 2, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
         return;
       }
       if (this.mode === 'difficulty') {
@@ -726,5 +728,81 @@
     }
   }
 
-  PM.UI = { drawHUD, RadioPanel, PauseMenu, LevelSelect, SpeedrunSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
+  // ------------------------------------------------------------ recommendations (title menu, R)
+  // Ideas for the game that players post and everyone can read. Stored in the leaderboard sheet.
+  class Ideas {
+    constructor(g, onBack) {
+      this.g = g; this.onBack = onBack; this.t = 0; this.el = null; this.msg = ''; this.ok = true; this.name = PM.LB.lockedName();
+      this.lb = { state: 'loading', rows: [], scroll: 0, holdT: 0 };
+      PM.LB.ideas().then((rows) => { this.lb.rows = rows; this.lb.state = 'ok'; }).catch(() => { this.lb.state = 'offline'; });
+    }
+    write() {
+      if (!this.name) {
+        // first time here (or the shared family computer): who's posting?
+        this.g.screen = new NameEntry(this.g, (name) => { this.name = name; PM.LB.rememberName(name); this.g.screen = this; this.write(); }, () => { this.g.screen = this; });
+        return;
+      }
+      this.msg = '';
+      const el = this.el = document.createElement('input');
+      el.type = 'text'; el.maxLength = 140; el.autocomplete = 'off'; el.placeholder = 'Type your recommendation, then press ENTER';
+      Object.assign(el.style, { position: 'fixed', fontFamily: 'PatrickHand, sans-serif', border: '3px solid #3a2a22', borderRadius: '10px', background: '#fffdf6',
+        color: '#3a2a22', outline: 'none', boxSizing: 'border-box' });
+      document.body.appendChild(el);
+      this.place(); this.onResize = () => this.place(); window.addEventListener('resize', this.onResize);
+      el.addEventListener('keydown', (e) => {
+        e.stopPropagation();   // typing shouldn't move or confirm anything
+        if (e.key === 'Escape') { this.closeBox(); I().clear(); }
+        else if (e.key === 'Enter' && !this.busy) this.send();
+      });
+      setTimeout(() => el.focus(), 0);
+    }
+    place() {
+      const r = this.g.canvas.getBoundingClientRect(), k = r.width / W();
+      Object.assign(this.el.style, { left: r.left + 100 * k + 'px', top: r.top + 438 * k + 'px', width: 760 * k + 'px', height: 44 * k + 'px', fontSize: 20 * k + 'px', padding: `0 ${10 * k}px` });
+    }
+    closeBox() { if (this.el) { this.el.remove(); this.el = null; window.removeEventListener('resize', this.onResize); } }
+    say(m, ok) { this.msg = m; this.ok = ok; A().sfx(ok ? 'oneup' : 'nope'); }
+    send() {
+      const text = this.el.value.trim();
+      if (!text) return this.say('Type something first!', false);
+      this.busy = true; this.msg = 'Posting...'; this.ok = true; this.el.readOnly = true;
+      const done = () => { this.busy = false; if (this.el) this.el.readOnly = false; };
+      PM.LB.postIdea(this.name, text).then((d) => {
+        done();
+        if (d.ok) { Object.assign(this.lb, { rows: d.rows, state: 'ok', scroll: 0 }); this.closeBox(); I().clear(); return this.say('Posted! Thanks for the idea.', true); }
+        this.say({ words: "Let's keep it friendly — try different words.", private: 'No links, emails or phone numbers, please.', short: 'Tell us a little more!',
+          repeat: 'Somebody already posted that one!', busy: "That's a lot of ideas for one day! Try again tomorrow." }[d.error] || "That didn't work. Try again in a bit.", false);
+      }).catch(() => { done(); this.say("Couldn't reach the internet. Try again in a bit.", false); });
+    }
+    update(dt) {
+      this.t += dt;
+      if (this.el) { if (document.activeElement !== this.el && I().anyPressed()) this.el.focus(); return; }   // the text box has the keyboard
+      if (I().pressed('back')) { A().sfx('select'); return this.onBack(); }
+      if (I().keyPressed('Enter')) { A().sfx('select'); I().clear(); return this.write(); }
+      scrollList(this.lb, dt, 4);
+    }
+    draw(ctx) {
+      const Dr = D(), w = W(), lb = this.lb, writing = !!this.el;
+      ctx.fillStyle = '#2a1f28'; ctx.fillRect(0, 0, w, H());
+      Dr.text(ctx, 'Recommendations', w / 2, 52, { size: 38, align: 'center', color: '#ffd77a', outline: 7 });
+      Dr.text(ctx, 'Ideas for the game from everyone who plays it', w / 2, 82, { size: 17, align: 'center', color: '#a89a86' });
+      Dr.panel(ctx, 100, 98, 760, 326, 861, '#fff8e8');
+      if (lb.state !== 'ok') Dr.text(ctx, lb.state === 'loading' ? 'Loading...' : "Couldn't reach the recommendations", w / 2, 265, { size: 20, align: 'center', color: '#7a6a5a' });
+      else if (!lb.rows.length) Dr.text(ctx, 'Nothing here yet. Post the first one!', w / 2, 265, { size: 20, align: 'center', color: '#7a6a5a' });
+      else lb.rows.slice(lb.scroll, lb.scroll + 4).forEach((r, k) => {
+        const y = 110 + k * 77;
+        if (k) { ctx.fillStyle = '#e4d8c0'; ctx.fillRect(120, y - 2, 720, 2); }
+        Dr.text(ctx, r.name, 122, y + 20, { size: 16, color: '#c0583e' });
+        if (r.date) Dr.text(ctx, new Date(r.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), 838, y + 20, { size: 14, align: 'right', color: '#7a6a5a' });
+        // very long words are split so they can't run off the page
+        Dr.wrap(ctx, r.text.replace(/(\S{40})(?=\S)/g, '$1 '), 700, 18).slice(0, 2).forEach((l, i) => Dr.text(ctx, l, 122, y + 42 + i * 22, { size: 18 }));
+      });
+      if (this.msg) Dr.text(ctx, this.msg, w / 2, writing ? 500 : 468, { size: 18, align: 'center', color: this.ok ? '#9fe08a' : '#ff8a7a' });
+      else if (writing) Dr.text(ctx, `Posting as ${this.name}. Everyone can see this, so leave out personal info.`, w / 2, 500, { size: 16, align: 'center', color: '#f3e7cf' });
+      const more = lb.rows.length > 4 ? `↑/↓ scroll (${lb.scroll + 1}–${Math.min(lb.rows.length, lb.scroll + 4)} of ${lb.rows.length})   ` : '';
+      Dr.text(ctx, writing ? 'ENTER post   ESC cancel' : more + 'ENTER write one   ESC back', w / 2, 525, { size: 15, align: 'center', color: '#a89a86' });
+    }
+  }
+
+  PM.UI = { Ideas, drawHUD, RadioPanel, PauseMenu, LevelSelect, SpeedrunSelect, CompleteCard, Shop, Title, MessageScreen, NameEntry, Leaderboard, SaveCode, dim };
 })();
