@@ -45,13 +45,10 @@
     erase(slot) { localStorage.removeItem(KEY + slot); },
     // every level beaten in any save slot (what the Level Speedruns screen unlocks)
     beatenAnywhere() {
-      const all = new Set();
-      for (let i = 0; i < 3; i++) {
-        const s = this.load(i); if (!s) continue;
-        s.beaten.forEach((n) => all.add(n));
-        if (!s.beaten.length) for (let n = 1; n < (s.replayReturn || s.level); n++) all.add(n);   // saves from before 'beaten' existed
-      }
-      return all;
+      // levels are beaten in order, so the furthest one reached unlocks everything before it
+      let top = this.unlocked('hardMode') ? 50 : 0;   // the whole game was beaten in this browser, even if that save is gone
+      for (let i = 0; i < 3; i++) { const s = this.load(i); if (s) top = Math.max(top, PM.LB.reached(s) - 1); }
+      return new Set(Array.from({ length: top }, (_, i) => i + 1));
     },
     // Unlocks are shared by every slot in this browser (e.g. Hard Mode after beating the game)
     unlocked(name) { try { return !!(JSON.parse(localStorage.getItem('pholias-mission-unlocks')) || {})[name]; } catch (e) { return false; } },

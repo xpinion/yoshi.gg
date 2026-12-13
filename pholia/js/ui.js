@@ -247,7 +247,9 @@
       super(g, onBack);
       this.name = name; this.title = 'Level Speedruns'; this.lockedMsg = 'Locked! Beat this level in the main game first.';
       this.open = PM.Save.beatenAnywhere();
-      this.sel = level || Math.min(...this.open);
+      this.sel = level || 1;
+      // plus whatever this player has beaten on other computers
+      PM.LB.reachedOnline(name).then((top) => { for (let n = 1; n < top; n++) this.open.add(n); }).catch(() => { /* offline: this computer's saves only */ });
       this.times = {}; this.waitSel = 0; this.waitT = 0;
     }
     status(n) { return this.open.has(n) ? 'beaten' : 'locked'; }

@@ -27,12 +27,16 @@
   const shared = ['localhost', '127.0.0.1'].includes(location.hostname);
 
   PM.LB = {
-    PENALTY, fmt, fmtShort, newRunId, shared,
+    PENALTY, reached, fmt, fmtShort, newRunId, shared,
     lockedName() { return shared ? '' : PM.LB.lastName(); },
     lastName() { try { return localStorage.getItem(NAME_KEY) || ''; } catch (e) { return ''; } },
     rememberName(n) { try { localStorage.setItem(NAME_KEY, n); } catch (e) { /* ignore */ } },
     cleanName(n) { return String(n || '').replace(/[^A-Za-z0-9 _\-.!']/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); },
     board(kind) { return get('board=' + kind).then((d) => d.rows || []); },
+    // furthest level a player has reached on any computer (0 = not on the board)
+    reachedOnline(name) {
+      return this.board('furthest').then((rows) => { const r = rows.find((x) => String(x.name).toLowerCase() === name.toLowerCase()); return r ? Number(r.level) || 0 : 0; });
+    },
     level(n) { return get('level=' + n).then((d) => d.rows || []); },
     // save transfers: park a save online under a short one-use code, or pick one up
     stash(save) { return post({ type: 'stash', save: JSON.stringify(save) }).then((d) => { if (!d.code) throw new Error(d.error); return d; }); },

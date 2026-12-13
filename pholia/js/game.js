@@ -65,11 +65,11 @@
       this.mode = 'menu'; this.overlay = null;
       const pick = (name) => { this.screen = new PM.UI.SpeedrunSelect(this, name, level, () => this.toTitle()); };
       if (again) return pick(this.state.name);
-      if (!PM.Save.beatenAnywhere().size) {
+      const locked = PM.LB.lockedName();
+      if (!PM.Save.beatenAnywhere().size && !locked && !PM.LB.shared) {
         this.screen = new PM.UI.MessageScreen('No levels unlocked yet', 'Beat a level in the main game and it shows up here, so you can race through it on its own.', () => this.toTitle(), { cat: 'sit' });
         return;
       }
-      const locked = PM.LB.lockedName();
       if (locked) return pick(locked);
       this.screen = new PM.UI.NameEntry(this, (name) => { PM.LB.rememberName(name); pick(name); }, () => this.toTitle());
     }
