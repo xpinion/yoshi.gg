@@ -1931,3 +1931,26 @@ body.story-open { overflow: hidden; }
 .queue-card { max-height: none; }
 .queue-date { flex: none; width: 64px; font-size: 0.8rem; font-weight: 900; color: var(--primary-green); }
 .queue-release-out { opacity: 0.6; }
+
+/* --- HISTORY: A Day in the Log --- */
+.day-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-bottom: 14px; }
+.day-step { padding: 8px 12px; border: 1px solid var(--border-table); border-radius: 8px; background: var(--item-bg); color: var(--text-title); font: inherit; font-weight: 800; cursor: pointer; }
+#day-pick { max-width: 180px; }
+.day-title { text-align: center; margin: 4px 0 8px; color: var(--text-title); }
+.day-notes { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 14px; }
+.day-notes span { background: var(--item-bg); border-radius: 999px; padding: 4px 12px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+.day-glance { margin-bottom: 14px; }
+.day-sub { font-size: 0.8rem; color: var(--text-muted); font-weight: 600; }
+.day-first { color: var(--primary-green); font-weight: 800; }
+.day-heading { margin: 18px 0 8px; color: var(--text-title); }
+.day-standings { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+.day-standing { background: var(--item-bg); border-radius: 10px; padding: 12px 14px; }
+.day-standing-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: var(--text-title); }
+.day-standing-head span { color: var(--text-muted); font-weight: 700; }
+.day-standing ol { margin: 0; padding: 0; list-style: none; }
+.day-standing li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 6px; margin: 4px 0; align-items: baseline; }
+.day-place, .day-time { color: var(--text-muted); font-weight: 700; }
+.day-time { white-space: nowrap; }
+.day-records { margin: 0; padding-left: 20px; line-height: 1.6; }
+a.day-link { text-decoration: none; cursor: pointer; }
+a.day-link:hover { text-decoration: underline; }
