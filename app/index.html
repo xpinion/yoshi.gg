@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f5f7">
+  <title>yoshi.gg</title>
+  <!-- Paths below are the site's own (data/, js/), so this page reads the same files as yoshi.gg -->
+  <base href="/">
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+  <header id="app-bar">
+    <button type="button" id="bar-back" aria-label="Back" hidden>‹</button>
+    <div id="bar-title">yoshi.gg</div>
+    <button type="button" id="bar-menu" aria-label="More actions">⋯</button>
+  </header>
+  <div id="banner" hidden></div>
+  <main id="screen"></main>
+  <nav id="tabs" aria-label="Sections"></nav>
+  <div id="sheet" hidden></div>
+  <div id="toast" hidden></div>
+
+  <!-- The site's own scripts, then the app. YOSHI_APP stops core.js from starting the site's page itself. -->
+  <script>window.YOSHI_APP = true;</script>
+  <script src="js/core.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/eras.js"></script>
+  <script src="js/hubs.js"></script>
+  <script src="js/timeframe.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/spotlight.js"></script>
+  <script src="js/metrics.js"></script>
+  <script src="js/analysis.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/queue.js"></script>
+  <script src="js/index.js"></script>
+  <script src="js/completions.js"></script>
+  <script src="js/goty.js"></script>
+  <script src="js/halloffame.js"></script>
+  <script src="js/milestones.js"></script>
+  <script src="js/reach.js"></script>
+  <script src="js/review.js"></script>
+  <script src="js/partner.js"></script>
+  <script src="js/compare.js"></script>
+  <script src="js/ratings.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/patterns.js"></script>
+  <script src="js/checks.js"></script>
+  <script src="js/master.js"></script>
+  <script src="app/app.js"></script>
+</body>
+</html>

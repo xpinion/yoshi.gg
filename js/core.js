@@ -998,14 +998,17 @@ document.addEventListener('click', async e => {
   } finally { button.disabled = false; }
 }, true);
 
-new MutationObserver(() => {
-  addSectionShareButtons();
-  document.querySelectorAll('table.monthly-table:not(.has-cell-labels)').forEach(labelTableCells);
-  convertTitlesToTips(document);
-}).observe(document.documentElement, { childList: true, subtree: true });
-document.addEventListener('DOMContentLoaded', setupChartTips);
-if (document.readyState !== 'loading') setupChartTips();
+// The site's start-up. The phone app's page (app/index.html) sets YOSHI_APP and starts itself instead.
+if (!window.YOSHI_APP) {
+  new MutationObserver(() => {
+    addSectionShareButtons();
+    document.querySelectorAll('table.monthly-table:not(.has-cell-labels)').forEach(labelTableCells);
+    convertTitlesToTips(document);
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', setupChartTips);
+  if (document.readyState !== 'loading') setupChartTips();
 
-// Start once the page's other script files (listed after this one) have loaded
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDashboard);
-else initDashboard();
+  // Start once the page's other script files (listed after this one) have loaded
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initDashboard);
+  else initDashboard();
+}
