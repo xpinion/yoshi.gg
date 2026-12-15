@@ -29,14 +29,14 @@ button { font: inherit; }
 #tabs {
   position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
   height: calc(var(--tabs-h) + var(--safe-b)); padding-bottom: var(--safe-b);
-  display: grid; grid-template-columns: repeat(5, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
   background: var(--card-bg); border-top: 1px solid var(--border-table);
 }
 #tabs button {
   border: none; background: none; color: var(--text-muted); font-size: 0.7rem; font-weight: 800;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
 }
-#tabs button span { font-size: 1.35rem; line-height: 1.2; width: 56px; border-radius: 16px; transition: background 0.2s; }
+#tabs button span { font-size: 1.35rem; line-height: 1.2; width: min(56px, 90%); border-radius: 16px; transition: background 0.2s; }
 #tabs button.active { color: var(--primary-green); }
 #tabs button.active span { background: var(--highlight-green-bg); }
 
