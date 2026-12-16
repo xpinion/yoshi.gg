@@ -1954,3 +1954,19 @@ body.story-open { overflow: hidden; }
 .day-records { margin: 0; padding-left: 20px; line-height: 1.6; }
 a.day-link { text-decoration: none; cursor: pointer; }
 a.day-link:hover { text-decoration: underline; }
+
+/* --- Races page (js/races.js) --- */
+.race-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+.race-controls select { flex: 1 1 240px; min-width: 0; max-width: 520px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-table); background: var(--card-bg); color: var(--text-main); font: 600 14px Inter, sans-serif; }
+.race-seg { display: inline-flex; border: 1px solid var(--border-table); border-radius: 8px; overflow: hidden; }
+.race-seg button { border: 0; background: var(--card-bg); color: var(--text-muted); padding: 8px 12px; font: 700 13px Inter, sans-serif; cursor: pointer; }
+.race-seg button + button { border-left: 1px solid var(--border-table); }
+.race-seg button.active { background: var(--badge-bg); color: var(--badge-text); }
+#race-canvas { display: block; width: 100%; height: auto; border: 1px solid var(--border-light); border-radius: 10px; }
+.race-transport { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
+.race-transport input[type=range] { flex: 1; accent-color: var(--primary-green); }
+.race-play { width: 44px; height: 36px; border-radius: 8px; border: 1px solid var(--border-table); background: var(--card-bg); color: var(--text-main); font-size: 15px; cursor: pointer; }
+.race-out { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; color: var(--text-muted); font-size: 14px; min-height: 1em; }
+.race-out-size { font-weight: 600; }
+.race-note { color: var(--text-muted); font-size: 13px; margin: 14px 0 0; }
+.race-controls :disabled, .race-transport :disabled { opacity: 0.55; cursor: default; }

@@ -191,7 +191,7 @@ const NAV_GROUPS = [
   { label: 'Queue', href: 'queue.html' },
   { label: 'Log', links: [['Monthly', 'monthly.html'], ['Yearly', 'yearly.html'], ['Year in Review', 'review.html'], ['Timeline', 'timeline.html'], ['History', 'history.html'], ['Completions', 'completions.html']] },
   { label: 'Collections', links: [['Systems', 'systems.html'], ['Franchise', 'franchise.html'], ['Genre', 'genre.html'], ['Release Year', 'releaseyear.html'], ['Partners', 'partner.html']] },
-  { label: 'Records', links: [['Spotlight', 'spotlight.html'], ['Hall of Fame', 'halloffame.html'], ['Milestones', 'milestones.html'], ['Within Reach', 'reach.html'], ['GotY', 'goty.html']] },
+  { label: 'Records', links: [['Spotlight', 'spotlight.html'], ['Races', 'races.html'], ['Hall of Fame', 'halloffame.html'], ['Milestones', 'milestones.html'], ['Within Reach', 'reach.html'], ['GotY', 'goty.html']] },
   { label: 'Stats', links: [['Analysis', 'analysis.html'], ['Metrics', 'metrics.html'], ['Ratings', 'ratings.html'], ['Patterns', 'patterns.html'], ['Eras', 'eras.html'], ['Charts', 'charts.html'], ['Compare', 'compare.html'], ['Share Cards', 'card.html'], ['Data Checks', 'checks.html']] }
 ];
 
@@ -298,6 +298,7 @@ const PAGE_DATA = {
   'reach.html': ['entries', 'playthroughs', 'games', 'lists'],
   'releaseyear.html': ['entries', 'playthroughs', 'games'],
   'review.html': ['entries', 'playthroughs', 'milestones', 'podiums'],
+  'races.html': ['lists'],
   'spotlight.html': ['lists'],
   'systems.html': ['entries', 'playthroughs', 'games'],
   'timeline.html': ['entries', 'playthroughs'],
@@ -331,6 +332,7 @@ const PAGE_INIT = {
   'reach.html': () => initReachPage(),
   'releaseyear.html': () => initReleaseYearPage(),
   'review.html': () => initReviewPage(),
+  'races.html': () => initRacesPage(),
   'spotlight.html': () => initSpotlightPage(),
   'systems.html': () => initSystemsPage(),
   'timeline.html': () => initTimelinePage(),

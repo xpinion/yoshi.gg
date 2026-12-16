@@ -11,7 +11,7 @@ import json, pathlib, re, sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 # Site scripts the app doesn't use: share images and share cards open on yoshi.gg in the browser instead
-NOT_IN_APP = {'share.js', 'card.js', 'profilecard.js'}
+NOT_IN_APP = {'share.js', 'card.js', 'profilecard.js', 'races.js'}  # races.js: recorded on yoshi.gg
 
 
 def wanted():

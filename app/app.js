@@ -22,7 +22,7 @@ PAGE_TITLES.master = 'All Games';
 const MORE_GROUPS = [
   { label: 'Log', items: [['Queue & Release Calendar', '/p/queue'], ['Monthly', '/p/monthly'], ['Yearly', '/p/yearly'], ['Year in Review', '/years'], ['Timeline', '/p/timeline'], ['On This Day & Log Search', '/p/history'], ['Completions', '/p/completions'], ['All Games', '/p/master']] },
   { label: 'Collections', items: [['Systems', '/browse/system'], ['Franchises', '/browse/series'], ['Genres', '/browse/genre'], ['Release Years', '/browse/releaseYear'], ['Partners', '/browse/partner']] },
-  { label: 'Records', items: [['Spotlight', '/spotlight'], ['Spotlight Medals', '/spotlight/medals'], ['Hall of Fame', '/p/halloffame'], ['Milestones', '/p/milestones'], ['Within Reach', '/p/reach'], ['Game of the Year', '/p/goty']] },
+  { label: 'Records', items: [['Spotlight', '/spotlight'], ['Spotlight Medals', '/spotlight/medals'], ['Spotlight Races', '/races'], ['Hall of Fame', '/p/halloffame'], ['Milestones', '/p/milestones'], ['Within Reach', '/p/reach'], ['Game of the Year', '/p/goty']] },
   { label: 'Stats', items: [['Analysis', '/p/analysis'], ['Metrics & Heatmaps', '/p/metrics'], ['Ratings', '/p/ratings'], ['Patterns', '/p/patterns'], ['Eras', '/p/eras'], ['Charts', '/p/charts'], ['Compare', '/p/compare'], ['Data Checks', '/p/checks'], ['The Full Dashboard', '/p/index']] }
 ];
 const TABS = [['/home', 'Home', '⌂'], ['/spotlight', 'Spotlight', '★'], ['/search', 'Search', '⌕'], ['/years', 'Years', '◷'], ['/more', 'More', '☰']];
@@ -144,8 +144,21 @@ function siteHrefToRoute(href) {
   if (page === 'review') return params.get('year') ? `/review/${params.get('year')}` : '/years';
   if (page === 'spotlight') return hash ? `/spotlight/list/${encodeURIComponent(hash)}` : '/spotlight';
   if (page === 'card') return null; // share cards are made on yoshi.gg
+  if (page === 'races') return '/races'; // races are recorded and shared on yoshi.gg
   if (!PAGE_INIT[`${page}.html`]) return null;
   return `/p/${page}${query ? `?${query}` : ''}${hash ? `#${encodeURIComponent(hash)}` : ''}`;
+}
+// Spotlight Races run on yoshi.gg in the phone's browser, which can record the race and share the video
+function racesScreen() {
+  const url = `${SITE_URL}races.html`;
+  screenEl.innerHTML = `<div class="ap-empty"><strong>Spotlight Races</strong>
+    <span>Any Spotlight list replayed month by month since January 2006, as a 30, 60 or 90 second video. Save it there and Share sends the video to Discord or anywhere else.</span>
+    <a class="ap-btn" href="${url}" id="races-open" target="_blank" rel="noopener">Open Races in the browser</a></div>`;
+  document.getElementById('races-open').addEventListener('click', e => {
+    if (!HAS_ANDROID) return;
+    e.preventDefault();
+    window.Android.openSite(url);
+  });
 }
 function siteUrlFor(route) {
   const [path, rest = ''] = route.split(/(?=[?#])/);
@@ -157,6 +170,7 @@ function siteUrlFor(route) {
     case 'p': return `${SITE_URL}${parts[1] === 'index' ? '' : `${parts[1]}.html`}${rest}`;
     case 'browse': return `${SITE_URL}${{ system: 'systems', series: 'franchise', genre: 'genre', releaseYear: 'releaseyear', partner: 'partner' }[parts[1]]}.html`;
     case 'years': return `${SITE_URL}review.html`;
+    case 'races': return `${SITE_URL}races.html`;
     default: return SITE_URL;
   }
 }
@@ -197,6 +211,7 @@ async function render(restoring = false) {
       case 'search': setTitle('Search'); await searchScreen(token); break;
       case 'years': setTitle('Years'); await yearsScreen(token); break;
       case 'more': setTitle('More'); moreScreen(); break;
+      case 'races': setTitle('Spotlight Races'); racesScreen(); break;
       case 'browse': await browseScreen(token, parts[1]); break;
       case 'game': setTitle(parts[1]); await sitePage(token, 'game', `name=${encodeURIComponent(parts[1])}`, ''); break;
       case 'review': setTitle(`${parts[1]} in Review`); await sitePage(token, 'review', `year=${parts[1]}`, ''); break;
