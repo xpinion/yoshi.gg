@@ -2,7 +2,9 @@
 // drawn on a canvas so it can be saved as a video. Month snapshots come from races/ (built by
 // apps-script/tools/races.js); the live lists.json is the final frame, so a race always ends where Spotlight is today.
 
-const RACE_W = 1280, RACE_H = 720;
+const RACE_W = 1280;
+// 16:9 for the top 10 and 25; the top 50 needs a taller frame to stay readable
+const raceHeight = top => top > 25 ? 1440 : 720;
 const RACE_HOLD = 2.5; // seconds the final standings stay up at the end
 // Categorical slots (light / dark), handed out in the order bars first appear; every bar is also named
 const RACE_COLORS = {
@@ -34,20 +36,20 @@ function initRacesPage() {
       <div class="race-controls">
         <select id="race-list" aria-label="Spotlight list">${options}</select>
         <div class="race-seg" role="group" aria-label="Bars">
-          <button type="button" data-top="10" class="active">Top 10</button><button type="button" data-top="25">Top 25</button>
+          <button type="button" data-top="10" class="active">Top 10</button><button type="button" data-top="25">Top 25</button><button type="button" data-top="50">Top 50</button>
         </div>
         <div class="race-seg" role="group" aria-label="Length">
           <button type="button" data-dur="30">30s</button><button type="button" data-dur="60" class="active">60s</button><button type="button" data-dur="90">90s</button>
         </div>
       </div>
-      <canvas id="race-canvas" width="${RACE_W}" height="${RACE_H}"></canvas>
+      <canvas id="race-canvas" width="${RACE_W}" height="${raceHeight(10)}"></canvas>
       <div class="race-transport">
         <button type="button" id="race-play" class="race-play" aria-label="Play">▶</button>
         <input type="range" id="race-scrub" min="0" max="1000" value="0" aria-label="Month">
         <button type="button" id="race-save" class="share-btn share-primary">Save video</button>
       </div>
       <div id="race-out" class="race-out"></div>
-      <p class="race-note">Each month shows the list as it stood at that month's end, built from the log the same way Spotlight is. Snapshots through ${escapeHTML(monthLabel(index.through))}; the last frame is Spotlight today.</p>`;
+      <p class="race-note">Each month shows the list as it stood at that month's end, built from the log the same way Spotlight is. Built ${escapeHTML(index.built)}; the top 25 of the last frame is Spotlight today. Some lists have fewer than 25 or 50 entries in all.</p>`;
 
     const select = document.getElementById('race-list');
     const fromUrl = new URLSearchParams(location.search).get('list');
@@ -123,7 +125,15 @@ async function loadRace(i) {
     }
     const liveMonth = String(rawData.latestEntryDate || '').slice(0, 7);
     if (frame.length) {
-      if (liveMonth && months.length && liveMonth === months[months.length - 1]) { frames[frames.length - 1] = frame; contexts[contexts.length - 1] = ctx; }
+      // Spotlight stops at 25: places below come from the latest snapshot, leaving out bars already in today's 25
+      const last = frames.length - 1, inLive = new Set(frame.filter((x, p) => p % 2 === 0));
+      for (let p = 0; last >= 0 && p < frames[last].length && frame.length < 100; p += 2) {
+        const it = frames[last][p];
+        if (inLive.has(it)) continue;
+        frame.push(it, frames[last][p + 1]);
+        ctx[it] = contexts[last][it];
+      }
+      if (liveMonth && months.length && liveMonth === months[months.length - 1]) { frames[last] = frame; contexts[last] = ctx; }
       else { frames.push(frame); contexts.push(ctx); months.push(liveMonth || nextMonth(months[months.length - 1])); }
     }
   }
@@ -196,6 +206,8 @@ function drawRace() {
   const L = race.list;
   const canvas = document.getElementById('race-canvas');
   if (!L || !canvas) return;
+  const RACE_H = raceHeight(race.top);
+  if (canvas.height !== RACE_H) canvas.height = RACE_H;
   const ctx = canvas.getContext('2d');
   const css = getComputedStyle(document.body);
   const dark = document.body.classList.contains('dark-theme');
