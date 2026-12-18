@@ -1,5 +1,5 @@
 // Offline copy of the app itself. Data is kept offline by Firestore, not here.
-const VERSION='1796012532';
+const VERSION='1797564870';
 const FILES=['./','index.html','app.css','manifest.webmanifest','icons/icon.svg','icons/icon-192.png','icons/icon-512.png',
  'js/app.js','js/util.js','js/model.js','js/store.js','js/ui.js','js/schedule.js','js/classes.js','js/editor.js','js/library.js','js/settings.js','js/print.js',
  'vendor/firebase-app.js','vendor/firebase-auth.js','vendor/firebase-firestore.js'];
