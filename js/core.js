@@ -362,7 +362,8 @@ function loadData(groups) {
           Object.assign(rawData.metrics, metrics);
           Object.assign(rawData, rest);
           hydrateEntries();
-        });
+        })
+        .catch(error => { delete _dataLoads[group]; throw error; }); // asking again tries again
     }
     return _dataLoads[group];
   }));
@@ -405,6 +406,7 @@ function hydrateEntries() {
 
 // --- UPDATE: DASHBOARD INIT (Add routing and global parsing) ---
 async function initDashboard() {
+  applySavedTheme(); // before the data arrives, so a dark page never starts out white
   try {
     // Route on the page's file name only, so a #tab or ?name= in the address can't pick the wrong page.
     // The site also answers to addresses without ".html" (yoshi.gg/monthly).
@@ -418,6 +420,7 @@ async function initDashboard() {
       fetch('metadata_data.json', { cache: 'no-cache' })
     ]);
 
+    if (!metaResponse.ok) throw new Error(`Could not load metadata_data.json (${metaResponse.status})`);
     const metaData = await metaResponse.json();
 
     for (let i = 1; i < metaData.values.length; i++) {
@@ -593,6 +596,14 @@ window.toggleAccordion = function(targetClass, toggleRow) {
 };
 
 // --- THEME TOGGLE LOGIC ---
+// A saved choice wins; otherwise the device's light/dark setting
+function wantsDarkTheme() {
+  const saved = localStorage.getItem('yoshi-theme');
+  return saved ? saved === 'dark' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+function applySavedTheme() {
+  try { document.body.classList.toggle('dark-theme', wantsDarkTheme()); } catch (e) { /* storage unavailable: setupThemeToggle decides */ }
+}
 function setupThemeToggle() {
   const btn = document.getElementById('theme-toggle');
   const systemDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
@@ -603,9 +614,8 @@ function setupThemeToggle() {
     btn.title = btn.getAttribute('aria-label');
   };
 
-  // A saved choice wins; otherwise follow the device's light/dark setting, including later changes
-  const saved = localStorage.getItem('yoshi-theme');
-  apply(saved ? saved === 'dark' : !!(systemDark && systemDark.matches));
+  // Without a saved choice, later changes to the device's setting are followed too
+  apply(wantsDarkTheme());
   if (systemDark && systemDark.addEventListener) {
     systemDark.addEventListener('change', e => { if (!localStorage.getItem('yoshi-theme')) apply(e.matches); });
   }

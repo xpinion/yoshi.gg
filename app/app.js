@@ -161,7 +161,7 @@ function racesScreen() {
   });
 }
 function siteUrlFor(route) {
-  const [path, rest = ''] = route.split(/(?=[?#])/);
+  const at = route.search(/[?#]/), path = at === -1 ? route : route.slice(0, at), rest = at === -1 ? '' : route.slice(at);
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   switch (parts[0]) {
     case 'game': return `${SITE_URL}game.html?name=${encodeURIComponent(parts[1])}`;
@@ -186,7 +186,7 @@ async function render(restoring = false) {
   const token = ++renderToken;
   const entry = nav[nav.length - 1];
   const route = entry.route;
-  const [path, extra = ''] = route.split(/(?=[?#])/);
+  const at = route.search(/[?#]/), path = at === -1 ? route : route.slice(0, at), extra = at === -1 ? '' : route.slice(at); // extra: ?query#hash
   const parts = path.split('/').filter(Boolean).map(decodeURIComponent);
   const query = extra.startsWith('?') ? extra.slice(1).split('#')[0] : '';
   const hash = extra.includes('#') ? decodeURIComponent(extra.split('#')[1]) : '';
