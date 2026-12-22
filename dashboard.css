@@ -1396,6 +1396,16 @@ body.dark-theme .cal-l5 { fill: #9be9a8; }
   background: var(--card-bg); color: var(--text-main); font: inherit; font-size: 0.85rem; font-weight: 600;
 }
 .site-search:focus { outline: none; border-color: var(--primary-green); }
+.search-box { position: relative; }
+.search-results {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 1002; width: 340px; max-width: calc(100vw - 24px); max-height: 60vh; overflow-y: auto; padding: 6px;
+  background: var(--card-bg); border-radius: 10px; box-shadow: 0 8px 24px var(--nav-shadow); text-align: left;
+}
+.search-results[hidden] { display: none; }
+.search-result { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text-main); text-decoration: none; font-size: 0.9rem; font-weight: 700; }
+.search-result.on, .search-result:hover { background: var(--item-bg); color: var(--primary-green); }
+.search-result em { font-style: normal; font-size: 0.72rem; font-weight: 800; color: var(--text-muted); }
+.search-none { padding: 8px 10px; font-size: 0.85rem; color: var(--text-muted); }
 .theme-btn {
   width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--border-table);
   background: var(--card-bg); cursor: pointer; font-size: 1.05rem; line-height: 1;
@@ -1429,7 +1439,9 @@ body.dark-theme .cal-l5 { fill: #9be9a8; }
   .nav-menu { display: flex !important; flex-direction: row !important; flex-wrap: wrap; position: static; box-shadow: none; padding: 0; background: none; min-width: 0; }
   .nav-group::before { content: attr(data-label); display: block; padding: 6px 12px 2px; font-size: 0.7rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: var(--text-muted); }
   .site-tools { justify-content: space-between; }
-  .site-search { flex: 1; width: auto; }
+  .site-tools .search-box { flex: 1; }
+  .site-search { width: 100%; box-sizing: border-box; }
+  .search-results { left: 0; right: 0; width: auto; }
 }
 
 /* Long notes in tables: two lines until expanded */
@@ -1443,6 +1455,10 @@ body.dark-theme .cal-l5 { fill: #9be9a8; }
   background: rgba(20, 20, 20, 0.92); color: #fff; font-size: 0.8rem; font-weight: 700; line-height: 1.35;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
+
+/* The Index's and History's cards are empty until the data arrives, and filling them pushed each other down the page */
+body.loading .dashboard-container:has(> .index-tabs, #history-page-container) { visibility: hidden; }
+body.loading:has(.index-tabs, #history-page-container)::after { content: 'Loading…'; position: fixed; top: 45%; left: 0; right: 0; text-align: center; font-weight: 700; color: var(--text-muted); }
 
 /* --- SHARED HEADINGS --- */
 .page-title { font-size: 2.2rem; font-weight: 900; color: var(--text-header); text-align: center; margin-bottom: 15px; }

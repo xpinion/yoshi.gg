@@ -210,7 +210,6 @@ function renderGlobalHeader() {
         <div class="nav-menu">${group.links.map(([label, href]) => link(label, href)).join('')}</div>
       </div>`;
   }).join('');
-  const games = rawData ? [...rawData.gameNames].sort((a, b) => a.localeCompare(b)) : [];
 
   headerContainer.innerHTML = `
     <div class="site-bar">
@@ -219,8 +218,7 @@ function renderGlobalHeader() {
       <div class="site-nav-panel" id="site-nav-panel">
         <nav class="site-nav" aria-label="Site">${groupsHtml}</nav>
         <div class="site-tools">
-          <input type="search" id="site-search" class="site-search" list="site-search-list" placeholder="Find a game…" aria-label="Find a game">
-          <datalist id="site-search-list">${games.map(g => `<option value="${escapeHTML(g)}">`).join('')}</datalist>
+          <div class="search-box"><input type="search" id="site-search" class="site-search" placeholder="${window.matchMedia && matchMedia('(hover: hover)').matches ? 'Search…  ( / )' : 'Search…'}" aria-label="Search games, series and pages"></div>
           <button id="theme-toggle" class="theme-btn" type="button" aria-label="Switch to dark mode">🌙</button>
         </div>
       </div>
@@ -259,10 +257,116 @@ function renderGlobalHeader() {
     toggle.setAttribute('aria-expanded', String(open));
   });
 
-  const search = document.getElementById('site-search');
-  search.addEventListener('change', () => {
-    if (games.includes(search.value)) window.location.href = gameProfileUrl(search.value);
+  setupSearchBox(document.getElementById('site-search'), () => siteSearchPool());
+  // "/" jumps to the search from anywhere but a text field
+  document.addEventListener('keydown', e => {
+    if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const search = document.getElementById('site-search');
+    if (!search.offsetParent) return; // inside the closed phone menu
+    e.preventDefault();
+    search.focus();
+    search.select();
   });
+}
+
+// --- SEARCH: matching that forgives accents, punctuation, initials and small typos ---
+// "Pokémon: Let's Go" → "pokemon lets go"
+function searchFold(text) {
+  return String(text).normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim();
+}
+const SEARCH_NUMERALS = Object.fromEntries(['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi'].map((n, i) => [n, String(i + 1)]));
+// A name ready to search: its folded text, its words (a VII is also a 7) and its initials ("Breath of the Wild" → "botw")
+const _searchKeys = new Map();
+function searchKey(name) {
+  let key = _searchKeys.get(name);
+  if (!key) {
+    const text = searchFold(name), own = text.split(' '), numbers = own.filter(w => SEARCH_NUMERALS[w]).map(w => SEARCH_NUMERALS[w]);
+    const initials = [w => w[0], w => SEARCH_NUMERALS[w] || w[0]].map(letter => own.map(w => /^\d+$/.test(w) ? w : letter(w)).join(''));
+    _searchKeys.set(name, key = { text, words: [...own, ...numbers], solid: own.join(''), initials });
+  }
+  return key;
+}
+// Whether a word is within `limit` letters (added, dropped, changed or swapped) of the start of another
+function nearStart(word, other, limit) {
+  if (word[0] !== other[0]) return false; // a typo is rarely the first letter, and this keeps guesses sensible
+  let before = null, row = Array.from({ length: other.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= word.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= other.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (word[i - 1] === other[j - 1] ? 0 : 1));
+      if (before && word[i - 1] === other[j - 2] && word[i - 2] === other[j - 1]) next[j] = Math.min(next[j], before[j - 2] + 1);
+    }
+    before = row; row = next;
+  }
+  return Math.min(...row) <= limit;
+}
+// How well a name answers a search, 0 for not at all. query: from searchFold
+function searchScore(query, name) {
+  if (!query) return 0;
+  const key = searchKey(name), words = query.split(' '), solid = words.join('');
+  if (key.text === query || key.solid === solid) return 100;
+  if (key.text.startsWith(query)) return 90;
+  if (key.solid.startsWith(solid)) return 85;
+  if (words.every(w => key.words.includes(w))) return 80;
+  if (words.every(w => key.words.some(k => k.startsWith(w)))) return 70;
+  if (words.length === 1 && query.length >= 2 && key.initials.includes(query)) return 65;
+  if (words.length === 1 && key.initials.some(i => query.length >= 3 ? i.includes(query) : query.length === 2 && i.startsWith(query))) return 60;
+  if (words.every(w => key.text.includes(w)) || (solid.length >= 4 && key.solid.includes(solid))) return 50;
+  const near = w => key.words.some(k => k.startsWith(w) || (w.length >= 4 && nearStart(w, k, w.length >= 8 ? 2 : 1)));
+  return words.every(near) ? 20 : 0;
+}
+// The best matches: pool items are { label, kind, href }. Guesses at a typo only show when nothing really matches
+function searchPool(pool, text, limit = 10) {
+  const query = searchFold(text);
+  const hits = pool.map(item => ({ item, score: searchScore(query, item.label) })).filter(h => h.score);
+  const best = hits.reduce((m, h) => Math.max(m, h.score), 0);
+  return hits.filter(h => h.score > 20 || best === 20)
+    .sort((a, b) => b.score - a.score || a.item.label.length - b.item.label.length || a.item.label.localeCompare(b.item.label)).slice(0, limit).map(h => h.item);
+}
+function gameSearchPool() { return ((rawData && rawData.gameNames) || []).map(g => ({ label: g, kind: 'Game', href: gameProfileUrl(g) })); }
+let _sitePool = null;
+function siteSearchPool() {
+  if (_sitePool) return _sitePool;
+  const played = new Set((rawData && rawData.gameNames) || []);
+  const series = [...new Set(metaGames.filter(g => played.has(g.name)).map(g => g.franchise))].filter(f => f && f !== 'Unknown' && f !== 'N/A' && f.toUpperCase() !== 'ZZNONE');
+  const pages = NAV_GROUPS.flatMap(g => g.href ? [[g.label, g.href]] : g.links);
+  const pool = [...gameSearchPool(), ...series.map(f => ({ label: f, kind: 'Series', href: `franchise.html?item=${encodeURIComponent(f)}` })), ...pages.map(([label, href]) => ({ label, kind: 'Page', href }))];
+  if (played.size && metaGames.length) _sitePool = pool; // kept once the names have arrived
+  return pool;
+}
+// Turns a text field (inside a .search-box) into a search with a list of matches under it: arrows and Enter, or a tap
+let _searchBoxes = 0;
+function setupSearchBox(input, poolOf) {
+  const list = document.createElement('div');
+  list.className = 'search-results'; list.id = `search-results-${++_searchBoxes}`; list.setAttribute('role', 'listbox'); list.hidden = true;
+  input.after(list);
+  Object.entries({ role: 'combobox', autocomplete: 'off', 'aria-autocomplete': 'list', 'aria-controls': list.id, 'aria-expanded': 'false' }).forEach(([k, v]) => input.setAttribute(k, v));
+  let shown = [], at = 0;
+  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  const mark = () => {
+    [...list.querySelectorAll('.search-result')].forEach((el, i) => { el.classList.toggle('on', i === at); el.setAttribute('aria-selected', String(i === at)); if (i === at) el.scrollIntoView({ block: 'nearest' }); });
+    if (shown.length) input.setAttribute('aria-activedescendant', `${list.id}-${at}`); else input.removeAttribute('aria-activedescendant');
+  };
+  const draw = () => {
+    if (!searchFold(input.value)) { shown = []; close(); return; }
+    shown = searchPool(poolOf(), input.value); at = 0;
+    list.innerHTML = shown.length
+      ? shown.map((item, i) => `<a class="search-result" role="option" tabindex="-1" id="${list.id}-${i}" href="${escapeHTML(item.href)}"><span>${escapeHTML(item.label)}</span>${item.kind === 'Game' ? '' : `<em>${item.kind}</em>`}</a>`).join('')
+      : `<div class="search-none">${rawData && rawData.gameNames ? 'Nothing matches.' : 'Loading the games…'}</div>`;
+    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    mark();
+  };
+  input.addEventListener('input', draw);
+  input.addEventListener('focus', draw);
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { close(); return; }
+    if (list.hidden || !shown.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = (at + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; mark(); }
+    else if (e.key === 'Enter') { e.preventDefault(); list.querySelectorAll('.search-result')[at].click(); }
+  });
+  list.addEventListener('mousedown', e => e.preventDefault()); // keeps the field focused until the click lands
+  list.addEventListener('click', e => { if (e.target.closest('.search-result')) close(); });
+  input.addEventListener('blur', close);
 }
 
 // --- DATA LOADING ---
@@ -343,6 +447,10 @@ const PAGE_INIT = {
 const _dataLoads = {};
 function loadData(groups) {
   if (!rawData) rawData = { metrics: {} };
+  // With the log on hand, the games and genres groups are worked out from it instead of downloaded
+  if (_dataLoads.entries || groups.includes('entries')) {
+    groups = groups.filter(group => !(group in STATS_FROM_LOG) || _dataLoads[group] || !_statsWanted.add(group));
+  }
   return Promise.all(['core', ...groups].map(group => {
     if (!_dataLoads[group]) {
       _dataLoads[group] = fetch(`data/${group}.json`, { cache: 'no-cache' })
@@ -366,7 +474,40 @@ function loadData(groups) {
         .catch(error => { delete _dataLoads[group]; throw error; }); // asking again tries again
     }
     return _dataLoads[group];
-  }));
+  })).then(() => hydrateEntries());
+}
+
+// The games and genres data groups, built from the log exactly as the Apps Script builds the files (updateBasicTimeStats
+// and updateMetadataStats in DataAggregator.gs). Pages that don't load the log (GotY, Ratings) still download the file.
+const STATS_FROM_LOG = { games: buildGameStats, genres: buildGenreStats };
+const _statsWanted = new Set();
+function statsOf(table, key, make) { return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : (table[key] = make()); }
+function buildGameStats(entries) {
+  const allTimeGameStats = {}, yearlyGameStats = {}, monthlyStats = {};
+  const totals = () => ({ totalSeconds: 0, days: new Set(), systems: new Set() });
+  entries.forEach(e => {
+    const day = e.date.slice(0, 10), sec = timeStringToSeconds(e.time);
+    const all = statsOf(allTimeGameStats, e.game, () => ({ ...totals(), firstPlayedDate: e.date, lastPlayedDate: null }));
+    all.lastPlayedDate = e.date;
+    [all, statsOf(statsOf(yearlyGameStats, day.slice(0, 4), () => ({})), e.game, totals), statsOf(statsOf(monthlyStats, day.slice(0, 7), () => ({})), e.game, totals)].forEach(s => {
+      s.totalSeconds += sec; s.days.add(day); s.systems.add(e.system);
+    });
+  });
+  return { allTimeGameStats, yearlyGameStats, monthlyStats };
+}
+function buildGenreStats(entries) {
+  const allTimeGenreStats = {}, yearlyGenreStats = {}, monthlyGenreStats = {};
+  entries.forEach(e => {
+    if (!e.genre || e.genre === 'N/A' || String(e.genre).toUpperCase() === 'ZZNONE') return;
+    const day = e.date.slice(0, 10), sec = timeStringToSeconds(e.time);
+    const all = statsOf(allTimeGenreStats, e.genre, () => ({ totalSeconds: 0, minDate: e.date, maxDate: e.date, games: new Set(), gamesPlaytime: {}, days: new Set() }));
+    all.maxDate = e.date;
+    const year = statsOf(statsOf(yearlyGenreStats, day.slice(0, 4), () => ({})), e.genre, () => ({ totalSeconds: 0, games: new Set(), days: new Set(), gamesPlaytime: {} }));
+    [all, year].forEach(s => { s.totalSeconds += sec; s.days.add(day); s.games.add(e.game); s.gamesPlaytime[e.game] = (s.gamesPlaytime[e.game] || 0) + sec; });
+    const month = statsOf(statsOf(monthlyGenreStats, day.slice(0, 7), () => ({})), e.genre, () => ({ totalSeconds: 0, days: new Set() }));
+    month.totalSeconds += sec; month.days.add(day);
+  });
+  return { allTimeGenreStats, yearlyGenreStats, monthlyGenreStats };
 }
 
 // The sync stores each entry's date as "YYYY-MM-DD" and leaves out three running counts that follow from the log's
@@ -393,7 +534,16 @@ function restoreEntryFields(entries) {
 // does it, once both the entries and the metadata have arrived (whichever comes last calls this).
 let _metaRowsByGame = null;
 function hydrateEntries() {
-  if (!_metaRowsByGame || !rawData || !rawData.allEntries || rawData.allEntries.hydrated) return;
+  if (!_metaRowsByGame || !rawData || !rawData.allEntries) return;
+  if (!rawData.allEntries.hydrated) fillEntryMetadata();
+  _statsWanted.forEach(group => {
+    _statsWanted.delete(group);
+    if (_dataLoads[group]) return; // downloaded or built before
+    Object.assign(rawData.metrics, STATS_FROM_LOG[group](rawData.allEntries));
+    _dataLoads[group] = Promise.resolve();
+  });
+}
+function fillEntryMetadata() {
   rawData.allEntries.forEach(e => {
     const row = _metaRowsByGame.get(e.game);
     if (!row || 'genre' in e) return; // no Metadata row, or a file from before the fields were dropped
@@ -406,7 +556,10 @@ function hydrateEntries() {
 
 // --- UPDATE: DASHBOARD INIT (Add routing and global parsing) ---
 async function initDashboard() {
-  applySavedTheme(); // before the data arrives, so a dark page never starts out white
+  // The header and theme come first: the menus work, and a dark page never starts out white, while the data loads
+  renderGlobalHeader();
+  setupThemeToggle();
+  document.body.classList.add('loading'); // dashboard.css holds the Index and History back until they can appear in one piece
   try {
     // Route on the page's file name only, so a #tab or ?name= in the address can't pick the wrong page.
     // The site also answers to addresses without ".html" (yoshi.gg/monthly).
@@ -440,11 +593,10 @@ async function initDashboard() {
     _metaRowsByGame = new Map(metaData.values.slice(1).filter(row => row && row[META_GAME]).map(row => [row[META_GAME], row]));
     hydrateEntries();
 
-    renderGlobalHeader();
-    setupThemeToggle();
     setupHoverHistory();
 
     PAGE_INIT[page]();
+    document.body.dataset.loaded = 'true'; // for the test tools: the page is drawn
 
   } catch (error) {
     console.error("Dashboard Error:", error);
@@ -454,6 +606,8 @@ async function initDashboard() {
         <p>${error.message}</p>
       </div>`;
     });
+  } finally {
+    document.body.classList.remove('loading');
   }
 }
 
@@ -600,9 +754,6 @@ window.toggleAccordion = function(targetClass, toggleRow) {
 function wantsDarkTheme() {
   const saved = localStorage.getItem('yoshi-theme');
   return saved ? saved === 'dark' : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-}
-function applySavedTheme() {
-  try { document.body.classList.toggle('dark-theme', wantsDarkTheme()); } catch (e) { /* storage unavailable: setupThemeToggle decides */ }
 }
 function setupThemeToggle() {
   const btn = document.getElementById('theme-toggle');

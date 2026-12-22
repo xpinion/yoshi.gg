@@ -6,17 +6,15 @@ function initGamePage() {
   if (!container || !rawData) return;
   const gameName = new URLSearchParams(window.location.search).get('name') || '';
   const entries = getGameEntriesNewestFirst(gameName).slice().reverse(); // oldest first
-  const allGames = [...new Set(rawData.allEntries.map(e => e.game))].sort((a, b) => a.localeCompare(b));
 
   const searchHtml = `
     <div class="game-search-row">
-      <input type="search" id="game-profile-search" class="spotlight-filter" list="game-profile-list" placeholder="Open another game…" aria-label="Open another game">
-      <datalist id="game-profile-list">${allGames.map(g => `<option value="${escapeHTML(g)}">`).join('')}</datalist>
+      <div class="search-box"><input type="search" id="game-profile-search" class="spotlight-filter" placeholder="Open another game…" aria-label="Open another game"></div>
     </div>`;
 
   if (entries.length === 0) {
     container.innerHTML = `${searchHtml}<div class="loading-text">${gameName ? `No log entries for "${escapeHTML(gameName)}".` : 'Pick a game to see its profile.'}</div>`;
-    setupGameProfileSearch(allGames);
+    setupGameProfileSearch();
     return;
   }
   document.title = `${gameName} | yoshi xcx's Videogame Dashboard`;
@@ -164,7 +162,7 @@ function initGamePage() {
     </section>
   `;
   renderGameHistory(gameName);
-  setupGameProfileSearch(allGames);
+  setupGameProfileSearch();
   // Spotlight medals arrive after the page is drawn, so the podium data doesn't slow the profile down
   loadData(['podiums']).then(() => renderGameMedals(gameName)).catch(() => {});
 
@@ -174,11 +172,8 @@ function initGamePage() {
   if (miniButton) miniButton.addEventListener('click', () => openShareCard(miniCard(buildGameCard(gameName))));
 }
 
-function setupGameProfileSearch(allGames) {
-  const input = document.getElementById('game-profile-search');
-  input.addEventListener('change', () => {
-    if (allGames.includes(input.value)) window.location.href = gameProfileUrl(input.value);
-  });
+function setupGameProfileSearch() {
+  setupSearchBox(document.getElementById('game-profile-search'), gameSearchPool);
 }
 
 // Bars for each month from the first to the last month the game was played

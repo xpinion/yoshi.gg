@@ -545,10 +545,10 @@ async function searchScreen(token) {
         : '<div class="ap-empty"><span>Type a game, a series, a system, a genre, a year, or part of a Spotlight list\'s name.</span></div>';
       return;
     }
-    const words = q.split(/\s+/);
-    const hits = pool.filter(p => { const t = p.label.toLowerCase(); return words.every(w => t.includes(w)); })
-      .map(p => ({ ...p, score: (p.label.toLowerCase().startsWith(q) ? 2 : 0) + (p.label.toLowerCase() === q ? 3 : 0) }));
-    if (/^(19|20)\d\d$/.test(q)) hits.unshift({ kind: 'Years', label: `${q} in Review`, sub: 'The year\'s story and summary', route: `/review/${q}`, score: 9 });
+    // The site search's matching (js/core.js); its guesses at a typo only show when nothing really matches
+    const folded = searchFold(q), scored = pool.map(p => ({ ...p, score: searchScore(folded, p.label) })).filter(p => p.score);
+    const real = scored.filter(p => p.score > 20), hits = real.length ? real : scored;
+    if (/^(19|20)\d\d$/.test(q)) hits.unshift({ kind: 'Years', label: `${q} in Review`, sub: 'The year\'s story and summary', route: `/review/${q}`, score: 101 });
     const groups = new Map();
     hits.sort((a, b) => b.score - a.score || b.weight - a.weight || a.label.localeCompare(b.label)).forEach(h => {
       if (!groups.has(h.kind)) groups.set(h.kind, []);
