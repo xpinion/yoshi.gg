@@ -155,8 +155,10 @@ function initGamePage() {
     </section>
 
     <section class="card-row grid-1">
-      <div class="card">
-        <div class="card-header"><h2>Every Session <span class="goty-gap-count">${entries.length}</span></h2></div>
+      <div class="card"${typeof openShareCard === 'function' ? ' data-section-share="own"' : ''}>
+        <div class="card-header"><h2>Every Session <span class="goty-gap-count">${entries.length}</span>${typeof openShareCard === 'function' ? `
+          <button type="button" class="share-btn" id="game-share-log">Share sessions</button>` : ''}</h2>${typeof openShareCard === 'function' && sessionLogParts(gameName).length > 1 ? `
+          <select id="game-log-part" class="milestone-year" aria-label="Sessions to share">${sessionLogParts(gameName).map(p => `<option value="${escapeHTML(p.value)}">${escapeHTML(p.label)}</option>`).join('')}</select>` : ''}</div>
         <div class="card-content hub-flush" id="game-history-content"></div>
       </div>
     </section>
@@ -170,6 +172,8 @@ function initGamePage() {
   if (shareButton) shareButton.addEventListener('click', () => openShareCard(buildGameCard(gameName)));
   const miniButton = document.getElementById('game-share-mini');
   if (miniButton) miniButton.addEventListener('click', () => openShareCard(miniCard(buildGameCard(gameName))));
+  const logButton = document.getElementById('game-share-log'), logPart = document.getElementById('game-log-part');
+  if (logButton) logButton.addEventListener('click', () => openShareCard(buildSessionLogCard(gameName, logPart ? logPart.value : '')));
 }
 
 function setupGameProfileSearch() {

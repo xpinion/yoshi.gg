@@ -33,7 +33,7 @@ async function makeShareImage(card) {
     canvas.width = SHARE_WIDTH; canvas.height = miniCardHeight(card);
     drawShareCard(canvas.getContext('2d'), card);
   }
-  const fileName = `${String(card.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'card'}${card.mini ? '-mini' : ''}.png`;
+  const fileName = `${String(card.title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'card'}${card.mini ? '-mini' : ''}${card.fileSuffix || ''}.png`;
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
   return { canvas, blob, url: URL.createObjectURL(blob), fileName, file: typeof File === 'function' ? new File([blob], fileName, { type: 'image/png' }) : null };
 }
@@ -364,7 +364,7 @@ function drawShareTables(canvas, card) {
 //   { type: 'facts', title, items: [{ label, value }] }
 //   { type: 'table', title, columns: [{ label, width | flex, align, weight, color, size, maxLines, group }], rows: [[cell]] }
 //       side-by-side columns with the same group get that label above their own
-//       a cell is text or { text, pill: [background, color], color, weight }
+//       a cell is text or { text, pill: [background, color], color, weight }, or { bar: 0 to 1, color } for a filled bar
 //   { type: 'chips', title, groups: [{ label, chips: [text], gold }] }
 //   { type: 'bars', title, bars: [{ value, label }], maxLabel }
 // Sizes the canvas itself: everything is measured first, then drawn.
@@ -479,6 +479,12 @@ function drawProfileCard(canvas, card) {
         rows.forEach(row => {
           row.cells.forEach((cell, i) => {
             const col = section.columns[i], align = col.align || 'left';
+            if (cell.bar !== undefined) {
+              const full = widths[i] - pad * 2;
+              ctx.fillStyle = C.page; roundRect(xs[i] + pad, y + row.h / 2 - 7, full, 14, 7); ctx.fill();
+              ctx.fillStyle = cell.color || C.green; ctx.fillRect(xs[i] + pad, y + row.h / 2 - 7, Math.max(3, full * cell.bar), 14);
+              return;
+            }
             let ty = y + (row.h - cell.lines.length * lineH) / 2 + 19;
             if (cell.pill) {
               font(800, 16);

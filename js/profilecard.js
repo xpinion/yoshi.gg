@@ -538,3 +538,70 @@ function buildGroupCard(kind, name) {
     ]
   };
 }
+
+// --- SESSION LOG CARD: every session of one game, line by line, with a little more than the page's table shows ---
+// The parts of a game's log a card can cover: { value, label }. '' is all of it; then each year and each playthrough
+// (by its tag), when there's more than one.
+function sessionLogParts(gameName) {
+  const entries = rawData.allEntries.filter(e => e.game === gameName);
+  const years = [...new Set(entries.map(e => e.date.slice(0, 4)))].reverse();
+  const tags = [...new Set(entries.map(e => e.ptTag).filter(Boolean))].reverse();
+  const count = test => pluralCount(entries.filter(test).length, 'session');
+  return [{ value: '', label: `Every session (${entries.length.toLocaleString('en-US')})` },
+    ...(years.length > 1 ? years.map(y => ({ value: y, label: `${y} (${count(e => e.date.startsWith(y))})` })) : []),
+    ...(tags.length > 1 ? tags.map(t => ({ value: t, label: `Playthrough ${t} (${count(e => e.ptTag === t)})` })) : [])];
+}
+
+const LOG_ROWS_PER_COLUMN = 150; // a longer log goes into side-by-side columns
+function buildSessionLogCard(gameName, part = '') {
+  const all = rawData.allEntries.filter(e => e.game === gameName);
+  if (!all.length) return null;
+  const known = sessionLogParts(gameName).some(p => p.value === part);
+  if (!known) part = '';
+  const isYear = /^\d{4}$/.test(part);
+  const picked = all.map((e, i) => ({ e, n: i + 1, sec: timeStringToSeconds(e.time) })).filter(({ e }) => !part || (isYear ? e.date.startsWith(part) : e.ptTag === part));
+  const cache = profileCache(), dayOf = e => e.date.slice(0, 10), dayNumber = day => Math.round(Date.parse(day) / 86400000);
+  const total = picked.reduce((sum, s) => sum + s.sec, 0), longest = picked.reduce((best, s) => s.sec > best.sec ? s : best, picked[0]);
+  const first = dayOf(picked[0].e), last = dayOf(picked[picked.length - 1].e), days = new Set(picked.map(s => dayOf(s.e)));
+  const span = dayNumber(last) - dayNumber(first) + 1;
+  const streak = longestDayStreak([...days].sort());
+  const systems = [...new Set(picked.map(s => s.e.system))], tags = new Set(picked.map(s => s.e.ptTag));
+  const meta = metaGames.find(g => g.name === gameName) || {}, score = getGameScore(gameName);
+
+  let running = 0;
+  const rows = picked.map(({ e, n, sec }) => {
+    const day = dayOf(e), played = [...cache.daySeconds.get(day).values()].reduce((a, b) => a + b, 0), top = sec === longest.sec;
+    running += sec;
+    return [
+      { text: n, color: SHARE_COLORS.muted }, `${WEEKDAY_NAMES[new Date(`${day}T12:00:00Z`).getUTCDay()].slice(0, 3)} ${formatFullDate(day)}`,
+      { text: dayNumber(day) - dayNumber(first) + 1, color: SHARE_COLORS.muted }, ...(systems.length > 1 ? [e.system] : []),
+      { text: formatTime(sec), color: top ? SHARE_COLORS.gold : SHARE_COLORS.green }, { bar: longest.sec ? sec / longest.sec : 0, color: top ? SHARE_COLORS.gold : SHARE_COLORS.green },
+      played ? `${Math.round(sec / played * 100)}%` : '-', formatTime(running),
+      { text: e.status, pill: SHARE_STATUS_COLORS[e.status] || ['#ececec', '#555555'] },
+      `${tags.size > 1 && e.ptTag ? `${e.ptTag} · ` : ''}${e.note || ''}`
+    ];
+  });
+  const columns = [
+    { label: '#', width: 62, align: 'right', weight: 800 }, { label: 'Date', width: 200, weight: 700 }, { label: 'Day', width: 72, align: 'right' },
+    ...(systems.length > 1 ? [{ label: 'System', width: 90, align: 'center' }] : []),
+    { label: 'Time', width: 116, align: 'right', weight: 900 }, { label: '', width: 150 }, { label: '% of Day', width: 94, align: 'right' }, { label: 'Total', width: 132, align: 'right', weight: 800 },
+    { label: 'Status', width: 170, align: 'center' }, { label: 'Details', flex: 1, maxLines: 3, size: 17 }
+  ];
+  const across = Math.ceil(rows.length / LOG_ROWS_PER_COLUMN), perColumn = Math.ceil(rows.length / across);
+  const tables = Array.from({ length: across }, (_, i) => ({
+    type: 'table', title: i ? 'Sessions (continued)' : 'Sessions', columns, rows: rows.slice(i * perColumn, (i + 1) * perColumn),
+    note: i ? '' : `Day counts from ${formatFullDate(first)}. % of Day is this game's share of everything played that day. Gold is the longest session.`
+  }));
+  return {
+    kicker: `Session log${part ? ` · ${isYear ? part : `Playthrough ${part}`}` : ''}`, title: gameName,
+    subtitle: `${formatFullDate(first)} to ${formatFullDate(last)} · ${systems.join(', ')}${meta.releaseYear && meta.releaseYear !== 'Unknown' ? ` · released ${meta.releaseYear}` : ''}`,
+    badge: score !== null ? { value: formatScore(score), label: 'Yoshi score' } : null, footer: 'yoshi.gg', fileSuffix: '-sessions', width: across > 1 ? across * 1500 : 1800,
+    layout: [[{ type: 'stats', items: [
+      { label: 'Total Time', value: formatTime(total), sub: pluralCount(picked.length, 'session') },
+      { label: 'Days Played', value: days.size.toLocaleString('en-US'), sub: `of ${pluralCount(span, 'day')}` },
+      { label: 'Average Session', value: formatTime(total / picked.length), sub: `${formatTime(total / days.size)} per day played` },
+      { label: 'Longest Session', value: formatTime(longest.sec), sub: formatFullDate(longest.e.date) },
+      { label: 'Longest Day Streak', value: pluralCount(streak.length, 'day'), sub: streak.length > 1 ? `${formatFullDate(streak.start)} to ${formatFullDate(streak.end)}` : '' }
+    ] }], tables]
+  };
+}

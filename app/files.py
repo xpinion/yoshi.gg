@@ -27,7 +27,7 @@ def wanted():
     code += [p for p in ('favicon.svg',) if (REPO / p).is_file()]
     # The site's pages: the app draws a page from its <main> markup
     code += sorted(f.name for f in REPO.glob('*.html') if re.search(r'<main\b', f.read_text()))
-    data = sorted(f'data/{f.name}' for f in (REPO / 'data').glob('*.json')) + ['metadata_data.json']
+    data = sorted(f'data/{f.name}' for f in (REPO / 'data').glob('*.json')) + sorted(f'data/spotlight/{f.name}' for f in (REPO / 'data/spotlight').glob('*.json')) + ['metadata_data.json']
     return {'about': 'Written by app/files.py. The Game Log app keeps a copy of these files from yoshi.gg.',
             'files': code + data}, problems
 

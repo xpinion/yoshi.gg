@@ -422,9 +422,9 @@ async function spotlightListScreen(token, slug) {
     if (hubKind) return `<a href="#/hub/${hubKind}/${encodeURIComponent(String(name))}">${text}</a>`;
     return text;
   };
-  const rowHtml = (row, headers, byYear) => {
+  const rowHtml = (row, headers, byYear, markCurrent = true) => {
     const [key, name, context, value, start, end, sub, empty] = row;
-    const current = !empty && (String(end || '').startsWith(year) || String(key) === year);
+    const current = markCurrent && !empty && (String(end || '').startsWith(year) || String(key) === year);
     const dates = start || end ? `${escapeHTML(String(start || ''))}${end && end !== start ? ` – ${escapeHTML(String(end))}` : ''}` : '';
     return `<div class="sp-row${current ? ' sp-row-current' : ''}${empty ? ' sp-row-empty' : ''}">
       <div class="sp-rank${byYear ? ' sp-rank-year' : ''}">${escapeHTML(String(key || ''))}</div>
@@ -439,6 +439,8 @@ async function spotlightListScreen(token, slug) {
   const top = list.allTime[0] || [];
   const wrp = list.wrp && list.wrp.timeline && list.wrp.timeline.length ? list.wrp : null;
   const since = wrp ? wrp.timeline[wrp.timeline.length - 1].date : null;
+  const bestByYear = `<div class="sp-colhead"><span>${escapeHTML(list.titleRight)}</span><span></span><span>${escapeHTML(list.headersRight[3])}</span></div>
+      ${list.yearly.map(r => rowHtml(r, list.headersRight, true)).join('')}`;
   const tabs = [['all', 'All-Time'], ['year', 'By Year']].concat(wrp ? [['history', 'Record History']] : []).concat([['podiums', 'Podiums']]);
   const tab = sessionStorage.getItem('yoshi-spot-tab') || 'all';
   const pick = tabs.some(t => t[0] === tab) ? tab : 'all';
@@ -457,8 +459,8 @@ async function spotlightListScreen(token, slug) {
       ${list.allTime.map(r => rowHtml(r, list.headersLeft, false)).join('')}
     </div>
     <div class="sp-panel" data-panel="year"${pick === 'year' ? '' : ' hidden'}>
-      <div class="sp-colhead"><span>${escapeHTML(list.titleRight)}</span><span></span><span>${escapeHTML(list.headersRight[3])}</span></div>
-      ${list.yearly.map(r => rowHtml(r, list.headersRight, true)).join('')}
+      ${list.hasYears ? `<div class="ap-chips sp-year-chips"><button type="button" data-spot-year="" class="active">Best by Year</button>${list.yearly.filter(r => r[0] && r[7] !== true).map(r => `<button type="button" data-spot-year="${r[0]}">${r[0]}</button>`).join('')}</div>` : ''}
+      <div class="sp-year-rows">${bestByYear}</div>
     </div>
     ${wrp ? `<div class="sp-panel" data-panel="history"${pick === 'history' ? '' : ' hidden'}>${recordHistoryHtml(wrp, isGame)}</div>` : ''}
     <div class="sp-panel" data-panel="podiums"${pick === 'podiums' ? '' : ' hidden'}><div class="ap-loading"><div class="ap-spinner"></div></div></div>
@@ -471,6 +473,25 @@ async function spotlightListScreen(token, slug) {
   };
   screenEl.querySelector('.sp-tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
   if (pick === 'podiums') fillPodiums(token, list, isGame);
+
+  // By Year: each year's best, or the top 25 of the year tapped (spotlightRightSide in js/spotlight.js)
+  const chips = screenEl.querySelector('.sp-year-chips'), yearRows = screenEl.querySelector('.sp-year-rows');
+  if (chips) chips.addEventListener('click', async e => {
+    const chip = e.target.closest('button[data-spot-year]');
+    if (!chip) return;
+    const picked = chip.dataset.spotYear;
+    chips.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === chip));
+    if (!picked) { yearRows.innerHTML = bestByYear; return; }
+    yearRows.innerHTML = '<div class="ap-loading"><div class="ap-spinner"></div></div>';
+    let html;
+    try {
+      const { headers, rows, more } = await spotlightRightSide(list, picked);
+      html = `<div class="sp-colhead"><span>Rank</span><span>Top 25 of ${picked}</span><span>${escapeHTML(headers[3])}</span></div>
+        ${rows.map(r => rowHtml(r, headers, false, false)).join('')}
+        ${more ? `<div class="sp-tl-note">${more} more tied with the last row</div>` : ''}`;
+    } catch (error) { html = `<div class="ap-empty"><span>Could not load ${picked}. Tap it again to retry.</span></div>`; }
+    if (chip.classList.contains('active') && !stale(token)) yearRows.innerHTML = html;
+  });
 }
 
 // The record's line of holders, newest first
@@ -753,7 +774,7 @@ function openSheet() {
   sheet.innerHTML = `<div class="ap-sheet-panel">
     ${HAS_ANDROID ? '<button type="button" data-action="share">Share a link to this page</button>' : ''}
     <button type="button" data-action="open-site">Open this page on yoshi.gg</button>
-    ${game ? `<button type="button" data-action="card">Make a share card for ${escapeHTML(game)}</button>` : ''}
+    ${game ? `<button type="button" data-action="card">Make a share card for ${escapeHTML(game)}</button><button type="button" data-action="log-card">Share every session of ${escapeHTML(game)}</button>` : ''}
     ${HAS_ANDROID ? '<button type="button" data-action="gamelog">Open Game Log</button>' : ''}
     <button type="button" data-action="sync">Check for new data</button>
     <button type="button" data-action="close" class="ap-sheet-cancel">Cancel</button>
@@ -781,7 +802,7 @@ document.addEventListener('click', e => {
       case 'site': window.Android ? window.Android.openSite(SITE_URL) : window.open(SITE_URL); break;
       case 'share': closeSheet(); window.Android.shareLink(document.title, siteUrlFor(route)); break;
       case 'open-site': closeSheet(); HAS_ANDROID ? window.Android.openSite(siteUrlFor(route)) : window.open(siteUrlFor(route)); break;
-      case 'card': { closeSheet(); const url = `${SITE_URL}card.html?game=${encodeURIComponent(decodeURIComponent(route.split('/')[2]))}`; HAS_ANDROID ? window.Android.openSite(url) : window.open(url); break; }
+      case 'card': case 'log-card': { closeSheet(); const url = `${SITE_URL}card.html?game=${encodeURIComponent(decodeURIComponent(route.split('/')[2]))}${actionEl.dataset.action === 'log-card' ? '&size=log' : ''}`; HAS_ANDROID ? window.Android.openSite(url) : window.open(url); break; }
       case 'close': closeSheet(); break;
     }
     return;

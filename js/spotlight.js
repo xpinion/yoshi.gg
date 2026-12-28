@@ -146,9 +146,12 @@ function spotlightYearSelectHtml(list) {
 const _spotlightYears = {};
 function loadSpotlightYear(year) {
   if (!_spotlightYears[year]) {
-    _spotlightYears[year] = fetch(`data/spotlight/${year}.json`, { cache: 'no-cache' })
+    const file = `data/spotlight/${year}.json`;
+    _spotlightYears[year] = fetch(file, { cache: 'no-cache' })
+      // The phone app's saved copy only has the years in app/files.json: a newer one comes straight from the site
+      .then(response => !response.ok && window.YOSHI_APP ? fetch(`https://yoshi.gg/${file}`) : response)
       .then(response => {
-        if (!response.ok) throw new Error(`Could not load data/spotlight/${year}.json (${response.status})`);
+        if (!response.ok) throw new Error(`Could not load ${file} (${response.status})`);
         return response.json();
       })
       .catch(error => { delete _spotlightYears[year]; throw error; }); // picking it again tries again
