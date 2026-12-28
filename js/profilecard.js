@@ -580,7 +580,7 @@ function buildSessionLogCard(gameName, part = '') {
       { text: e.status, pill: SHARE_STATUS_COLORS[e.status] || ['#ececec', '#555555'] },
       `${tags.size > 1 && e.ptTag ? `${e.ptTag} · ` : ''}${e.note || ''}`
     ];
-  });
+  }).reverse(); // newest first, like the page's table; the totals are added up oldest first
   const columns = [
     { label: '#', width: 62, align: 'right', weight: 800 }, { label: 'Date', width: 200, weight: 700 }, { label: 'Day', width: 72, align: 'right' },
     ...(systems.length > 1 ? [{ label: 'System', width: 90, align: 'center' }] : []),
