@@ -46,67 +46,69 @@ function generateWRPTrackerHtml(wrpData, isGameList = true) {
   `;
 }
 
+// One side of a Spotlight list. markCurrent highlights rows from the latest year of the log (off when every row is
+// from one picked year).
+function spotlightTableHtml(rows, headers, markCurrent = true) {
+  let html = `<table class="top25-table">
+  <thead>
+  <tr>
+  <th style="width: 55px;">${escapeHTML(headers[0])}</th>
+  <th>${escapeHTML(headers[1])}</th>
+  <th style="width: 95px;">${escapeHTML(headers[3])}</th>
+  <th style="width: 95px;">${escapeHTML(headers[4])}</th>
+  <th style="width: 95px;">${escapeHTML(headers[5])}</th>
+  </tr>
+  </thead>
+  <tbody>`;
+
+  const isGameList = headers[1] === "Videogame";
+
+  rows.forEach(row => {
+    const col1 = row[0] || '';
+    const detail = row[1] || '';
+    const sysStr = row[2] || '';
+    const val = row[3] || '';
+    const start = row[4] || '';
+    const end = row[5] || '';
+    const detailSub = row[6] || ''; 
+    const isEmptyYear = row[7] === true; // A year with nothing to show (by-year tables list every year of the log)
+
+    const currentYear = getDataDate().getFullYear().toString();
+    const isBold = markCurrent && !isEmptyYear && ((end && end.toString().startsWith(currentYear)) || (col1 && col1.toString() === currentYear));
+    const boldStyle = isBold ? 'class="text-left top25-current"' : 'class="text-left"';
+
+    const detailMainHtml = isEmptyYear
+      ? `<span style="font-style: italic; color: var(--text-muted);">${escapeHTML(String(detail))}</span>`
+      : isGameList
+      ? `<span class="hover-trigger" data-game="${escapeHTML(String(detail))}">${escapeHTML(String(detail))}</span>`
+      : `<span style="font-weight: 800; color: var(--text-title);">${escapeHTML(String(detail))}</span>`;
+
+    // Subtext rendering
+    const detailSubHtml = detailSub
+      ? `<div style="font-size: 0.8rem; font-weight: 600; color: var(--text-sub); margin-top: 2px;">${escapeHTML(String(detailSub))}</div>`
+      : '';
+
+    html += `
+    <tr>
+    <td class="text-center" style="font-weight: 800; color: var(--text-muted);">${escapeHTML(String(col1))}</td>
+    <td ${boldStyle}>
+      ${detailMainHtml}
+      ${sysStr ? `<span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; margin-left: 4px;">(${escapeHTML(String(sysStr))})</span>` : ''}
+      ${detailSubHtml}
+    </td>
+    <td class="text-center" style="${isEmptyYear ? 'color: var(--text-muted);' : 'background: var(--highlight-green-bg); color: var(--primary-green); font-weight: 900;'} white-space: nowrap;">${escapeHTML(String(val))}</td>
+    <td class="text-center" style="font-size: 0.85rem; white-space: nowrap;">${escapeHTML(String(start))}</td>
+    <td class="text-center" style="font-size: 0.85rem; white-space: nowrap;">${escapeHTML(String(end))}</td>
+    </tr>
+    `;
+  });
+
+  html += `</tbody></table>`;
+  return html;
+}
+
 // directoryRowId: on the Spotlight page, the id of this list's row in the directory, for the "Directory" button
 function generateUniversalDualTableHtml(listObj, directoryRowId = '') {
-  const renderTable = (rows, headers) => {
-    let html = `<table class="top25-table">
-    <thead>
-    <tr>
-    <th style="width: 55px;">${escapeHTML(headers[0])}</th>
-    <th>${escapeHTML(headers[1])}</th>
-    <th style="width: 95px;">${escapeHTML(headers[3])}</th>
-    <th style="width: 95px;">${escapeHTML(headers[4])}</th>
-    <th style="width: 95px;">${escapeHTML(headers[5])}</th>
-    </tr>
-    </thead>
-    <tbody>`;
-
-    const isGameList = headers[1] === "Videogame";
-
-    rows.forEach(row => {
-      const col1 = row[0] || '';
-      const detail = row[1] || '';
-      const sysStr = row[2] || '';
-      const val = row[3] || '';
-      const start = row[4] || '';
-      const end = row[5] || '';
-      const detailSub = row[6] || ''; 
-      const isEmptyYear = row[7] === true; // A year with nothing to show (by-year tables list every year of the log)
-
-      const currentYear = getDataDate().getFullYear().toString();
-      const isBold = !isEmptyYear && ((end && end.toString().startsWith(currentYear)) || (col1 && col1.toString() === currentYear));
-      const boldStyle = isBold ? 'class="text-left top25-current"' : 'class="text-left"';
-
-      const detailMainHtml = isEmptyYear
-        ? `<span style="font-style: italic; color: var(--text-muted);">${escapeHTML(String(detail))}</span>`
-        : isGameList
-        ? `<span class="hover-trigger" data-game="${escapeHTML(String(detail))}">${escapeHTML(String(detail))}</span>`
-        : `<span style="font-weight: 800; color: var(--text-title);">${escapeHTML(String(detail))}</span>`;
-
-      // Subtext rendering
-      const detailSubHtml = detailSub
-        ? `<div style="font-size: 0.8rem; font-weight: 600; color: var(--text-sub); margin-top: 2px;">${escapeHTML(String(detailSub))}</div>`
-        : '';
-
-      html += `
-      <tr>
-      <td class="text-center" style="font-weight: 800; color: var(--text-muted);">${escapeHTML(String(col1))}</td>
-      <td ${boldStyle}>
-        ${detailMainHtml}
-        ${sysStr ? `<span style="color: var(--text-muted); font-size: 0.85rem; font-weight: 600; margin-left: 4px;">(${escapeHTML(String(sysStr))})</span>` : ''}
-        ${detailSubHtml}
-      </td>
-      <td class="text-center" style="${isEmptyYear ? 'color: var(--text-muted);' : 'background: var(--highlight-green-bg); color: var(--primary-green); font-weight: 900;'} white-space: nowrap;">${escapeHTML(String(val))}</td>
-      <td class="text-center" style="font-size: 0.85rem; white-space: nowrap;">${escapeHTML(String(start))}</td>
-      <td class="text-center" style="font-size: 0.85rem; white-space: nowrap;">${escapeHTML(String(end))}</td>
-      </tr>
-      `;
-    });
-
-    html += `</tbody></table>`;
-    return html;
-  };
-
   const isGameLeft = listObj.headersLeft && listObj.headersLeft[1] === "Videogame";
 
   let wrpHtml = '';
@@ -115,15 +117,15 @@ function generateUniversalDualTableHtml(listObj, directoryRowId = '') {
   return `
   <div class="card-header" style="display: flex; justify-content: space-between; border-bottom: 2px solid var(--border-light); padding: 15px 20px;">
   <h2 class="spotlight-list-title">${escapeHTML(listObj.titleLeft)}${typeof openShareCard === 'function' ? ` ${shareButtonHtml(`data-share-list="${rawData.metrics.top25Lists.indexOf(listObj)}"`)}` : ''}${directoryRowId ? ` <a href="#${directoryRowId}" class="share-btn spotlight-back" title="Back to this list's row in the directory">↑ Directory</a>` : ''}</h2>
-  <h2 class="spotlight-list-title">${escapeHTML(listObj.titleRight)}</h2>
+  <h2 class="spotlight-list-title"><span class="spotlight-right-title">${escapeHTML(listObj.titleRight)}</span>${spotlightYearSelectHtml(listObj)}</h2>
   </div>
   <div class="card-content" style="padding: 0;">
   <div class="spotlight-dual-container" style="padding: 20px;">
   <div class="spotlight-section" style="overflow-x: auto;">
-  ${renderTable(listObj.allTime, listObj.headersLeft)}
+  ${spotlightTableHtml(listObj.allTime, listObj.headersLeft)}
   </div>
-  <div class="spotlight-section" style="overflow-x: auto;">
-  ${renderTable(listObj.yearly, listObj.headersRight)}
+  <div class="spotlight-section spotlight-right" style="overflow-x: auto;">
+  ${spotlightTableHtml(listObj.yearly, listObj.headersRight)}
   </div>
   </div>
   ${wrpHtml}
@@ -131,12 +133,68 @@ function generateUniversalDualTableHtml(listObj, directoryRowId = '') {
   `;
 }
 
+// --- YEAR DROPDOWN: the right-hand table is each year's best, or the top 25 of a picked year ---
+// data/spotlight/<year>.json holds every list's top 25 of that year, { list title: { rows, more } } (addYearRankings in
+// DataAggregator.gs), and is downloaded the first time the year is picked. Lists with one entry a year have no dropdown.
+function spotlightYearSelectHtml(list) {
+  if (!list.hasYears) return '';
+  const years = list.yearly.filter(row => row[0] && row[7] !== true).map(row => row[0]);
+  return ` <select class="header-dropdown spotlight-year" data-year-list="${rawData.metrics.top25Lists.indexOf(list)}" aria-label="${escapeHTML(`${list.titleLeft}: year shown on the right`)}">
+    <option value="">Best by Year</option>${years.map(y => `<option value="${y}">Top 25 of ${y}</option>`).join('')}</select>`;
+}
+
+const _spotlightYears = {};
+function loadSpotlightYear(year) {
+  if (!_spotlightYears[year]) {
+    _spotlightYears[year] = fetch(`data/spotlight/${year}.json`, { cache: 'no-cache' })
+      .then(response => {
+        if (!response.ok) throw new Error(`Could not load data/spotlight/${year}.json (${response.status})`);
+        return response.json();
+      })
+      .catch(error => { delete _spotlightYears[year]; throw error; }); // picking it again tries again
+  }
+  return _spotlightYears[year];
+}
+
+// The right-hand table's title, headers and rows for a year ('' = each year's best)
+async function spotlightRightSide(list, year) {
+  if (!year) return { title: list.titleRight, headers: list.headersRight, rows: list.yearly, more: 0 };
+  const { rows, more } = (await loadSpotlightYear(year))[list.titleLeft] || { rows: [], more: 0 };
+  return { title: list.titleLeft, headers: ['Rank', ...list.headersRight.slice(1)], rows, more };
+}
+
+document.addEventListener('change', async e => {
+  const select = e.target.closest('.spotlight-year');
+  if (!select) return;
+  const list = rawData.metrics.top25Lists[Number(select.dataset.yearList)], year = select.value;
+  const card = select.closest('.card-header').parentElement, side = card.querySelector('.spotlight-right');
+  side.setAttribute('aria-busy', 'true');
+  let html, title = list.titleLeft;
+  try {
+    const right = await spotlightRightSide(list, year);
+    title = right.title;
+    html = right.rows.length ? spotlightTableHtml(right.rows, right.headers, !year) : `<div class="loading-text">Nothing on this list in ${year}.</div>`;
+    if (right.more) html += `<div class="spotlight-more-tied">${right.more} more tied with the last row</div>`;
+  } catch (error) {
+    html = `<div class="loading-text">Could not load ${year}. Pick it again to retry.</div>`;
+  }
+  if (select.value !== year) return; // another year was picked while this one loaded
+  side.removeAttribute('aria-busy');
+  side.innerHTML = html;
+  card.querySelector('.spotlight-right-title').textContent = title;
+});
+
 // Share card for a list: both tables in full, with every column the page shows
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const button = e.target.closest('.share-btn[data-share-list]');
   if (!button) return;
   const list = rawData.metrics.top25Lists[Number(button.dataset.shareList)];
   if (!list) return;
+  // The right-hand side is shared as it's shown: the picked year's top 25, or each year's best
+  const picked = button.closest('.card-header').querySelector('.spotlight-year'), year = picked ? picked.value : '';
+  let right;
+  try { right = await spotlightRightSide(list, year); } catch (error) { right = await spotlightRightSide(list, ''); }
+  const rightTitle = right.headers[0] === 'Rank' ? `${right.title} of ${year}` : right.title;
   const table = (title, headers, rows) => ({
     title, headers: [headers[0], headers[1], headers[3], headers[4], headers[5]],
     rows: rows.map(row => ({
@@ -146,7 +204,7 @@ document.addEventListener('click', e => {
   });
   openShareCard({
     kicker: `Spotlight · ${list.category}`, title: list.titleLeft,
-    tables: [table(list.titleLeft, list.headersLeft, list.allTime), table(list.titleRight, list.headersRight, list.yearly)]
+    tables: [table(list.titleLeft, list.headersLeft, list.allTime), table(rightTitle, right.headers, right.rows)]
   });
 });
 

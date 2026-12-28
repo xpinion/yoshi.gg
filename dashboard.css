@@ -1466,6 +1466,9 @@ body.loading:has(.index-tabs, #history-page-container)::after { content: 'Loadin
 .page-title-divider { border-bottom: 2px solid var(--border-light); padding-bottom: 10px; }
 .card-header h2.card-title-lg, .card-title-lg { font-size: 2rem; }
 .spotlight-list-title { flex: 1; text-align: center; font-size: 1.2rem; color: var(--primary-green); font-weight: 800; }
+.spotlight-year { font-size: 0.95rem; margin-left: 6px; }
+.spotlight-right[aria-busy="true"] { opacity: 0.5; }
+.spotlight-more-tied { padding: 8px 10px; font-size: 0.8rem; font-weight: 600; text-align: center; color: var(--text-muted); }
 @media (max-width: 700px) {
   .page-title { font-size: 1.6rem; }
   .card-header h2.card-title-lg, .card-title-lg { font-size: 1.4rem; }
