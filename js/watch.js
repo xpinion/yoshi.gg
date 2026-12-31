@@ -34,7 +34,7 @@ function watchTitleCard(title, line) {
       <div class="watch-title-text">
         <span class="item-title">${escapeHTML(title.title)}</span>
         <span class="item-sub">${escapeHTML([title.type, title.year].filter(Boolean).join(' · '))}</span>
-        <span class="item-sub">${escapeHTML(line)}</span>
+        ${line ? `<span class="item-sub">${escapeHTML(line)}</span>` : ''}
         ${title.lastWith ? `<span class="item-sub">with ${escapeHTML(title.lastWith)}</span>` : ''}
         ${watchRewatchTag(title)}
       </div>
@@ -90,9 +90,9 @@ function watchHistoryHtml(titles, log) {
 function initWatchPage() {
   const container = document.getElementById('watch-page-container');
   if (!container) return;
-  const data = (rawData && rawData.watch) || { titles: [], log: [] }, { titles, log } = data;
+  const data = (rawData && rawData.watch) || { titles: [], log: [] }, { titles, log, want = [] } = data;
   const heading = '<div class="card-row grid-1"><h2 class="page-title">Watch</h2></div>';
-  if (!titles.length) {
+  if (!titles.length && !want.length) {
     container.innerHTML = `${heading}<section class="card-row grid-1"><div class="card queue-card"><div class="card-content"><div class="loading-text">No shows or movies logged yet.</div></div></div></section>`;
     return;
   }
@@ -150,6 +150,7 @@ function initWatchPage() {
     </div></section>
     ${watching.length ? card('Watching Now', '', grid(watching, nextLine)) : ''}
     ${waiting.length ? card('Waiting for New Episodes', '', grid(waiting, waitLine)) : ''}
+    ${want.length ? card('Want to Watch', watchPlural(want.length, 'title'), `<div class="watch-grid">${want.map(t => watchTitleCard(t, '')).join('')}</div>`) : ''}
     ${finishedHtml ? card('Finished', 'seasons and movies', finishedHtml) : ''}
     ${peopleHtml ? card('Who Watched', 'a sitting together counts for each person', peopleHtml) : ''}
     ${log.length ? card('History', '', '<div id="watch-history"></div>') : ''}
