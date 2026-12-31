@@ -20,7 +20,7 @@ PAGE_TITLES.master = 'All Games';
 
 // The More screen: every part of the site, grouped like its menu
 const MORE_GROUPS = [
-  { label: 'Log', items: [['Queue & Release Calendar', '/p/queue'], ['Monthly', '/p/monthly'], ['Yearly', '/p/yearly'], ['Year in Review', '/years'], ['Timeline', '/p/timeline'], ['On This Day & Log Search', '/p/history'], ['Completions', '/p/completions'], ['All Games', '/p/master']] },
+  { label: 'Log', items: [['Queue & Release Calendar', '/p/queue'], ['Shows & Movies', '/p/watch'], ['Monthly', '/p/monthly'], ['Yearly', '/p/yearly'], ['Year in Review', '/years'], ['Timeline', '/p/timeline'], ['On This Day & Log Search', '/p/history'], ['Completions', '/p/completions'], ['All Games', '/p/master']] },
   { label: 'Collections', items: [['Systems', '/browse/system'], ['Franchises', '/browse/series'], ['Genres', '/browse/genre'], ['Release Years', '/browse/releaseYear'], ['Partners', '/browse/partner']] },
   { label: 'Records', items: [['Spotlight', '/spotlight'], ['Spotlight Medals', '/spotlight/medals'], ['Spotlight Races', '/races'], ['Hall of Fame', '/p/halloffame'], ['Milestones', '/p/milestones'], ['Within Reach', '/p/reach'], ['Game of the Year', '/p/goty']] },
   { label: 'Stats', items: [['Analysis', '/p/analysis'], ['Metrics & Heatmaps', '/p/metrics'], ['Ratings', '/p/ratings'], ['Patterns', '/p/patterns'], ['Eras', '/p/eras'], ['Charts', '/p/charts'], ['Compare', '/p/compare'], ['Data Checks', '/p/checks'], ['The Full Dashboard', '/p/index']] }

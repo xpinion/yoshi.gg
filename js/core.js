@@ -7,6 +7,7 @@
 //   completions.js, goty.js, game.js, spotlight.js, metrics.js, milestones.js, analysis.js, history.js
 //   reach.js (Within Reach), review.js (Year in Review), partner.js, compare.js, ratings.js (also uses hubs)
 //   timeline.js, patterns.js (Seasonality, System Lifecycles), checks.js (Data Checks), charts.js (Charts)
+//   watch.js (Watch: shows and movies, kept apart from the games)
 //   eras.js (Eras; uses charts.js), halloffame.js (Hall of Fame; uses eras.js)
 //   share.js      Share cards, loaded by the pages that offer them (game, review, spotlight, monthly, yearly), and by
 //                 any page the first time one of its sections is shared (see SECTION SHARING below)
@@ -189,7 +190,7 @@ const NAV_GROUPS = [
   { label: 'Index', href: 'index.html' },
   { label: 'All Games', href: 'master.html' },
   { label: 'Queue', href: 'queue.html' },
-  { label: 'Log', links: [['Monthly', 'monthly.html'], ['Yearly', 'yearly.html'], ['Year in Review', 'review.html'], ['Timeline', 'timeline.html'], ['History', 'history.html'], ['Completions', 'completions.html']] },
+  { label: 'Log', links: [['Monthly', 'monthly.html'], ['Yearly', 'yearly.html'], ['Year in Review', 'review.html'], ['Timeline', 'timeline.html'], ['History', 'history.html'], ['Completions', 'completions.html'], ['Watch', 'watch.html']] },
   { label: 'Collections', links: [['Systems', 'systems.html'], ['Franchise', 'franchise.html'], ['Genre', 'genre.html'], ['Release Year', 'releaseyear.html'], ['Partners', 'partner.html']] },
   { label: 'Records', links: [['Spotlight', 'spotlight.html'], ['Races', 'races.html'], ['Hall of Fame', 'halloffame.html'], ['Milestones', 'milestones.html'], ['Within Reach', 'reach.html'], ['GotY', 'goty.html']] },
   { label: 'Stats', links: [['Analysis', 'analysis.html'], ['Metrics', 'metrics.html'], ['Ratings', 'ratings.html'], ['Patterns', 'patterns.html'], ['Eras', 'eras.html'], ['Charts', 'charts.html'], ['Compare', 'compare.html'], ['Share Cards', 'card.html'], ['Data Checks', 'checks.html']] }
@@ -406,6 +407,7 @@ const PAGE_DATA = {
   'spotlight.html': ['lists'],
   'systems.html': ['entries', 'playthroughs', 'games'],
   'timeline.html': ['entries', 'playthroughs'],
+  'watch.html': ['watch'],
   'yearly.html': ['entries', 'playthroughs', 'games', 'genres', 'milestones']
 };
 
@@ -440,6 +442,7 @@ const PAGE_INIT = {
   'spotlight.html': () => initSpotlightPage(),
   'systems.html': () => initSystemsPage(),
   'timeline.html': () => initTimelinePage(),
+  'watch.html': () => initWatchPage(),
   'yearly.html': () => initYearlyPage()
 };
 

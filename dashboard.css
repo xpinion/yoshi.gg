@@ -1989,3 +1989,13 @@ a.day-link:hover { text-decoration: underline; }
 .race-out-size { font-weight: 600; }
 .race-note { color: var(--text-muted); font-size: 13px; margin: 14px 0 0; }
 .race-controls :disabled, .race-transport :disabled { opacity: 0.55; cursor: default; }
+
+/* --- WATCH (watch.html): shows and movies --- */
+.watch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 14px; }
+.watch-title { display: flex; gap: 12px; min-width: 0; padding: 10px; border-radius: 10px; background: var(--item-bg); }
+.watch-title-text { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.watch-poster { flex: none; width: 72px; height: 104px; border-radius: 6px; object-fit: cover; background: var(--border-light); }
+.list-item .watch-poster { width: 34px; height: 50px; margin-right: 12px; border-radius: 4px; }
+.watch-poster-none { display: flex; align-items: center; justify-content: center; font-size: 1.4rem; }
+.watch-more { display: block; width: 100%; margin-top: 12px; padding: 10px; border: 1px solid var(--border-table); border-radius: 8px; background: var(--card-bg); color: var(--primary-green); font: inherit; font-weight: 800; cursor: pointer; }
+.watch-credit { font-size: 0.75rem; color: var(--text-muted); text-align: center; margin: 0; }

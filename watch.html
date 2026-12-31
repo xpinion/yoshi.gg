@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Watch | yoshi xcx's Videogame Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Injected dynamically by js/core.js -->
+  <header id="global-header"></header>
+
+  <!-- Shows and movies watched (data/watch.json), drawn by js/watch.js -->
+  <main class="dashboard-container" id="watch-page-container">
+    <div class="loading-text">Loading the watch log...</div>
+  </main>
+
+  <!-- Tooltip container -->
+  <div id="game-tooltip" class="game-tooltip"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/watch.js"></script>
+</body>
+</html>
