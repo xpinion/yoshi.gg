@@ -174,7 +174,8 @@
     renderChip();
   }
   // keys pressed while the box is open never reach the game
-  for (const t of ['keydown', 'keyup']) addEventListener(t, (e) => { if (api.isOpen && box && !box.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); first(); } }, true);
+  // (key releases still reach the game, so nothing it saw held down stays stuck)
+  addEventListener('keydown', (e) => { if (api.isOpen && box && !box.contains(e.target)) { e.stopImmediatePropagation(); e.preventDefault(); first(); } }, true);
 
   function renderChip() { if (chip) chip.textContent = current ? '👤 ' + current.name : '👤 Sign in'; }
   const focusables = () => [...box.querySelectorAll('input,button')];

@@ -1,7 +1,7 @@
 // 3D models built from boxes and cylinders: brick people, cars, the plane, trees.
 // Every model faces +z (its "forward").
 import * as THREE from 'three';
-import { Builder, color } from './builder.js?v=1798842166';
+import { Builder, color } from './builder.js?v=1798844975';
 
 export const PITCH = 0.8; // width of one stud
 export const plastic = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0 });

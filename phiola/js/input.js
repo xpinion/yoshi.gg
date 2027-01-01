@@ -46,18 +46,32 @@
     6: ['KeyK'], 7: ['KeyK'], 8: ['KeyQ'], 9: ['Escape'], 12: ['PadUp'], 13: ['ArrowDown'], 14: ['ArrowLeft'], 15: ['ArrowRight'] };
   const padDown = new Set();
   let padOn = false;
+  // Where each stick rests when nobody touches it: worn sticks sit a little off-centre ("drift"),
+  // which must not count as walking. Learned from the first readings and whenever the stick sits still near the middle.
+  const rest = {};
+  function stick(pad, i) {
+    const v = pad.axes[i] || 0, id = pad.index + ':' + i;
+    let r = rest[id];
+    if (!r) r = rest[id] = { base: Math.abs(v) < 0.45 ? v : 0, last: v, still: 0 };
+    if (Math.abs(v - r.last) < 0.02 && Math.abs(v) < 0.45) { if (++r.still > 30) r.base = v; } else r.still = 0;
+    r.last = v;
+    return v - r.base;
+  }
   function poll() {
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
+    let pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
+    // some TVs list one controller twice (a proper one and a raw one): use the proper ones when there are any
+    if (pads.some((p) => p.mapping === 'standard')) pads = pads.filter((p) => p.mapping === 'standard');
     const now = new Set();
     padOn = pads.length > 0;
     for (const pad of pads) {
       pad.buttons.forEach((b, i) => { if (PAD[i] && (b.pressed || b.value > 0.5)) PAD[i].forEach((c) => now.add(c)); });
-      const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
-      if (ax < -0.4) now.add('ArrowLeft'); if (ax > 0.4) now.add('ArrowRight');
+      const ax = stick(pad, 0), ay = stick(pad, 1);
+      if (ax < -0.5) now.add('ArrowLeft'); if (ax > 0.5) now.add('ArrowRight');
       if (ay < -0.6) now.add('PadUp'); if (ay > 0.6) now.add('ArrowDown');
     }
     // while the sign-in box is open it has the controller (buttons still held when it closes don't count as new presses)
-    if (window.EnzoAccount && EnzoAccount.isOpen) { padDown.clear(); for (const c of now) padDown.add(c); return; }
+    // (keys are forgotten too: the box hides key presses from the game, so a key held when it opened could look stuck)
+    if (window.EnzoAccount && EnzoAccount.isOpen) { down.clear(); padDown.clear(); for (const c of now) padDown.add(c); return; }
     for (const c of now) if (!padDown.has(c)) { pressed.add(c); PM.Audio && PM.Audio.unlock(); }
     for (const c of padDown) if (!now.has(c)) released.add(c);
     padDown.clear(); for (const c of now) padDown.add(c);
