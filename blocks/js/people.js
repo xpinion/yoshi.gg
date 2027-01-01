@@ -1,7 +1,7 @@
 // The bricks who live in Block City. They stroll around the sidewalks and hop out of
 // the way of fast cars. Drivers kicked out of stolen cars wander off and go home.
-import { makeBrick, animateBrick } from './models.js?v=1798839130';
-import { BRICK_COLORS } from './cars.js?v=1798839130';
+import { makeBrick, animateBrick } from './models.js?v=1798839838';
+import { BRICK_COLORS } from './cars.js?v=1798839838';
 
 const COUNT = 110;
 const SHAPES = [[2, 2, 1.15], [1, 1, 1.15], [1, 2, 1.15], [2, 3, 1.15], [2, 4, 1.15], [2, 2, 0.6], [1, 1, 2.0], [2, 2, 2.0]];

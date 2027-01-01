@@ -1,15 +1,15 @@
 // Blocks VS Humans — start-up, screens (title, colour pick, landing scene) and the main loop.
 import * as THREE from 'three';
-import { City, AIRPORT_SPAWN, RUNWAY_Z } from './city.js?v=1798839130';
-import { Player } from './player.js?v=1798839130';
-import { Cars } from './cars.js?v=1798839130';
-import { People } from './people.js?v=1798839130';
-import { CameraRig } from './camera.js?v=1798839130';
-import { Hud } from './hud.js?v=1798839130';
-import { Input } from './input.js?v=1798839130';
-import { makePlane } from './models.js?v=1798839130';
-import * as Save from './save.js?v=1798839130';
-import { selftest } from './selftest.js?v=1798839130';
+import { City, AIRPORT_SPAWN, RUNWAY_Z } from './city.js?v=1798839838';
+import { Player } from './player.js?v=1798839838';
+import { Cars } from './cars.js?v=1798839838';
+import { People } from './people.js?v=1798839838';
+import { CameraRig } from './camera.js?v=1798839838';
+import { Hud } from './hud.js?v=1798839838';
+import { Input } from './input.js?v=1798839838';
+import { makePlane } from './models.js?v=1798839838';
+import * as Save from './save.js?v=1798839838';
+import { selftest } from './selftest.js?v=1798839838';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -55,6 +55,40 @@ const COLORS = [
 ];
 let state = 'title', t = 0, plane = null, bigMap = false, saveTimer = 0;
 
+// ---- moving between buttons with a controller, the arrow keys or a TV remote ----
+let focused = null, stickWas = 0;
+function menuNav() {
+  const root = state === 'title' ? $('title') : state === 'color' ? $('colors') : null;
+  if (!root) return;
+  const items = [...root.querySelectorAll('button')].filter((b) => b.offsetParent !== null);
+  if (!items.length) return;
+  let dir = null;
+  if (Input.hit('ArrowLeft')) dir = [-1, 0]; if (Input.hit('ArrowRight')) dir = [1, 0];
+  if (Input.hit('ArrowUp')) dir = [0, -1]; if (Input.hit('ArrowDown')) dir = [0, 1];
+  const p = Input.pad, stick = Math.abs(p.lx) > 0.6 || Math.abs(p.ly) > 0.6;
+  if (stick && !stickWas) dir = Math.abs(p.lx) > Math.abs(p.ly) ? [Math.sign(p.lx), 0] : [0, Math.sign(p.ly)];
+  stickWas = stick;
+  if (!items.includes(focused)) { focused = null; if (dir || Input.hit('Space', 'Enter') || Input.pad.connected) { focus(items[0]); return; } }
+  if (dir && focused) {
+    const r0 = focused.getBoundingClientRect(), c0 = [r0.left + r0.width / 2, r0.top + r0.height / 2];
+    let best = null, bd = 1e9;
+    for (const b of items) {
+      if (b === focused) continue;
+      const r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - c0[0], dy = r.top + r.height / 2 - c0[1];
+      const along = dx * dir[0] + dy * dir[1], side = Math.abs(dx * dir[1] - dy * dir[0]);
+      if (along <= 4) continue;
+      const d = along + side * 2.5;
+      if (d < bd) { bd = d; best = b; }
+    }
+    if (best) focus(best);
+  }
+  if (focused && Input.hit('Space', 'Enter')) focused.click();
+}
+function focus(b) {
+  document.querySelectorAll('.focus').forEach((e) => e.classList.remove('focus'));
+  focused = b; if (b) b.classList.add('focus');
+}
+
 function show(id, on) { $(id).style.display = on ? '' : 'none'; }
 function setState(s) {
   state = s; t = 0;
@@ -64,7 +98,8 @@ function setState(s) {
 
 $('btnContinue').style.display = save ? '' : 'none';
 $('btnNew').onclick = () => {
-  if (save && !confirm('Start a new life? Your saved game will be replaced.')) return;
+  // ask twice instead of a pop-up box (pop-ups can't be answered with a controller)
+  if (save && $('btnNew').dataset.sure !== '1') { $('btnNew').dataset.sure = '1'; $('btnNew').textContent = 'Replace my save?'; return; }
   setState('color');
 };
 $('btnContinue').onclick = () => startPlay(false);
@@ -105,6 +140,7 @@ function startPlay(fresh) {
   }
   player.car = null; player.sync();
   rig.pitch = 0.28;
+  Input.mouse();
   setState('play');
   rig.update(0, player, player.yaw, false, 0, { x: 0, y: 0 }, true);
   writeSave();
@@ -154,6 +190,8 @@ function intro() {
   if (t >= INTRO) { startPlay(true); $('fade').style.opacity = 0; }
 }
 
+const key = (k, padButton) => (Input.pad.connected ? `(${padButton})` : k);
+
 function play(dt) {
   const mouse = Input.mouse();
   if (Input.hit('KeyC')) rig.toggle();
@@ -167,14 +205,14 @@ function play(dt) {
       player.car = null;
       player.place(p.x, p.z, player.yaw, p.y);
     }
-    promptText = 'E — Get out';
+    promptText = `${key('E', 'Y')} — Get out`;
   } else {
     const c = cars.nearest(player.x, player.z, 1.6);
     if (c) {
       if (c.type === 'sale') {
         promptText = 'For sale at Brick Motors — buying cars comes soon!';
       } else {
-        promptText = c.stolen || c.type === 'abandoned' ? 'E — Get in' : 'E — Steal this car';
+        promptText = `${key('E', 'Y')} — ${c.stolen || c.type === 'abandoned' ? 'Get in' : 'Steal this car'}`;
         if (Input.hit('KeyE')) {
           const out = cars.enter(c, player.color);
           if (out) people.wanderer(out.x, out.z, out.hex);
@@ -207,6 +245,9 @@ const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   t += dt;
+  Input.poll();
+  menuNav();
+  document.body.classList.toggle('pad', Input.pad.connected);
   if (state === 'title') { titleCam(); cars.update(dt, player); people.update(dt, cars, 224, 224); }
   else if (state === 'color') { colorCam(); people.update(dt, cars, player.x, player.z); cars.update(dt, player); }
   else if (state === 'intro') { intro(); cars.update(dt, player); people.update(dt, cars, camera.position.x, camera.position.z); }
@@ -233,12 +274,13 @@ if (params.has('state')) {
   else if (s === 'intro') { startIntro(); t = +(params.get('t') || 0); }
 } else setState('title');
 if (params.has('map')) bigMap = true;
+if (params.has('clean')) document.body.classList.add('clean'); // screenshots without menus
 window.__game = { city, cars, people, player, rig, get state() { return state; } };
 $('loading').remove();
 if (params.has('selftest')) {
   Save.clear();
   let lines;
-  try { lines = selftest({ play, player, cars, people, city, startPlay, rig, endFrame: () => Input.endFrame() }); }
+  try { lines = selftest({ play, player, cars, people, city, startPlay, rig, poll: () => Input.poll(), endFrame: () => Input.endFrame() }); }
   catch (e) { lines = ['FAIL crashed: ' + e.message + ' ' + (e.stack || '').split('\n')[1]]; }
   Save.clear();
   const d = document.createElement('pre');

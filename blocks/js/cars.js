@@ -1,8 +1,8 @@
 // Every car in Block City: traffic that drives itself, parked cars, cars for sale,
 // and the car the player is driving. Stolen cars disappear a while after you leave them.
-import { makeCar, setDriver } from './models.js?v=1798839130';
-import { LANE, BOUNDS } from './city.js?v=1798839130';
-import { Input } from './input.js?v=1798839130';
+import { makeCar, setDriver } from './models.js?v=1798839838';
+import { LANE, BOUNDS } from './city.js?v=1798839838';
+import { Input } from './input.js?v=1798839838';
 
 export const CAR_COLORS = ['#c4281c', '#1e5aa8', '#f4f4f4', '#222222', '#4b974a', '#f29a3a', '#8a928d', '#5a93db', '#a83d8c', '#e4cd9e', '#2f5a8a', '#6b4226'];
 export const BRICK_COLORS = ['#c4281c', '#1e5aa8', '#f2cd37', '#4b974a', '#f4f4f4', '#222222', '#da8541', '#a5ca18', '#e98bc4', '#8e44ad', '#e4cd9e', '#5be0ff', '#6d6e70', '#6b4226'];
@@ -108,8 +108,9 @@ export class Cars {
     const a = Input.axes();
     const maxSteer = 0.55 / (1 + Math.abs(c.speed) * 0.07);
     c.steer += (-a.x * maxSteer - c.steer) * Math.min(1, 10 * dt);
-    if (a.y > 0) c.speed += (c.speed < -0.5 ? 30 : 15) * dt;
-    else if (a.y < 0) c.speed -= (c.speed > 0.5 ? 30 : 9) * dt;
+    const th = Math.max(-1, Math.min(1, a.y + Input.pad.gas - Input.pad.brake)); // keys, stick or triggers
+    if (th > 0.05) c.speed += (c.speed < -0.5 ? 30 : 15 * th) * dt;
+    else if (th < -0.05) c.speed -= (c.speed > 0.5 ? 30 : 9) * -th * dt;
     else c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), (4 + Math.abs(c.speed) * 0.3) * dt);
     if (Input.held('Space')) c.speed -= Math.sign(c.speed) * Math.min(Math.abs(c.speed), 40 * dt);
     c.speed = Math.max(-10, Math.min(32, c.speed));

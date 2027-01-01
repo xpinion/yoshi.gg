@@ -26,6 +26,7 @@
   let last = performance.now(), acc = 0;
   function frame(now) {
     acc += Math.min(0.1, (now - last) / 1000); last = now;
+    PM.Input.poll();
     while (acc >= STEP) { game.update(STEP); PM.Input.endFrame(); acc -= STEP; }
     game.draw();
     requestAnimationFrame(frame);

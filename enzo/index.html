@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enzo's Games</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: radial-gradient(ellipse at top, #2d3f7a 0%, #141a33 55%, #0b0e1d 100%); color: #fff;
+    font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; display: flex; flex-direction: column; align-items: center; padding: 3vh 3vw 2vh; min-height: 100vh; }
+  header { text-align: center; margin-bottom: 3vh; }
+  h1 { margin: 0; font: 900 clamp(40px, 6vw, 96px) "Arial Black", Arial, sans-serif; letter-spacing: 2px; color: #ffd21f;
+    text-shadow: 0 6px 0 #c4281c, 0 12px 24px rgba(0,0,0,.5); }
+  .by { font-size: clamp(16px, 1.6vw, 26px); opacity: .85; margin-top: 10px; }
+  #pad { position: fixed; top: 16px; right: 20px; padding: 8px 16px; border-radius: 30px; font-size: clamp(13px, 1.1vw, 18px);
+    background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2); }
+  #pad.on { background: #2e8b3e; border-color: #7be08a; }
+  .games { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4vw; width: 100%; max-width: 1700px; }
+  .card { background: #1f2747; border-radius: 22px; overflow: hidden; text-decoration: none; color: inherit; display: flex; flex-direction: column;
+    border: 4px solid transparent; transition: transform .15s, border-color .15s, box-shadow .15s; outline: none; }
+  .card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; background: #000; }
+  .card .info { padding: 1.4vw 1.6vw 1.6vw; }
+  .card h2 { margin: 0 0 .4em; font: 900 clamp(20px, 2vw, 36px) "Arial Black", Arial, sans-serif; }
+  .card p { margin: 0 0 .8em; font-size: clamp(14px, 1.15vw, 20px); line-height: 1.4; opacity: .9; }
+  .tags span { display: inline-block; font-size: clamp(12px, .95vw, 16px); padding: 4px 10px; border-radius: 20px; margin: 0 6px 6px 0; background: rgba(255,255,255,.12); }
+  .card:hover, .card.sel { transform: scale(1.04); border-color: #ffd21f; box-shadow: 0 0 0 6px rgba(255,210,31,.25), 0 20px 40px rgba(0,0,0,.5); }
+  #controls { margin-top: 3vh; width: 100%; max-width: 1700px; background: rgba(255,255,255,.07); border-radius: 18px; padding: 1.4vw 2vw;
+    font-size: clamp(14px, 1.15vw, 20px); line-height: 1.7; }
+  #controls h3 { margin: 0 0 .3em; font-size: clamp(16px, 1.4vw, 24px); color: #ffd21f; }
+  .btn { display: inline-block; min-width: 1.7em; padding: 0 .35em; border-radius: 6px; background: #fff; color: #141a33; font-weight: bold; text-align: center; margin-right: 4px; }
+  .btn.a { background: #4caf50; color: #fff; border-radius: 50%; } .btn.b { background: #e53935; color: #fff; border-radius: 50%; }
+  .btn.x { background: #1e88e5; color: #fff; border-radius: 50%; } .btn.y { background: #fdd835; border-radius: 50%; }
+  .row { display: inline-block; margin-right: 2.2em; white-space: nowrap; }
+  footer { margin-top: auto; padding-top: 2vh; opacity: .7; font-size: clamp(13px, 1vw, 18px); text-align: center; }
+  @media (max-width: 800px) { .games { grid-template-columns: 1fr; gap: 20px; } .row { white-space: normal; } }
+</style>
+</head>
+<body>
+<div id="pad">🎮 No controller yet: press a button on it</div>
+<header>
+  <h1>ENZO'S GAMES</h1>
+  <div class="by">Made by Enzo Miller · pick a game and press <span class="btn a">A</span> (or Enter / OK)</div>
+</header>
+
+<main class="games">
+  <a class="card" href="/phiola/" data-id="phiola">
+    <img src="img/phiola.jpg" alt="Phiola's Mission title screen">
+    <div class="info">
+      <h2>Phiola's Mission</h2>
+      <p>A cat, a walkie-talkie, and a very long way home. Run, jump and fight through 50 levels in 5 worlds.</p>
+      <div class="tags"><span>1 player</span><span>Platformer</span><span>🎮 Controller</span></div>
+    </div>
+  </a>
+  <a class="card" href="/cave/" data-id="cave">
+    <img src="img/cave.jpg" alt="The Forgotten Cave title screen">
+    <div class="info">
+      <h2>The Forgotten Cave</h2>
+      <p>Violet and Otis take a dare and go exploring. Mine blocks, find gems and survive the cave.</p>
+      <div class="tags"><span>1–2 players</span><span>Adventure</span><span>🎮 Controller</span></div>
+    </div>
+  </a>
+  <a class="card" href="/blocks/" data-id="blocks">
+    <img src="img/blocks.jpg" alt="Blocks VS Humans: Block City from above">
+    <div class="info">
+      <h2>Blocks VS Humans</h2>
+      <p>Fly into Block City as a brand-new brick and start a new life. Explore, drive, and (soon) get a job.</p>
+      <div class="tags"><span>1 player</span><span>Open world 3D</span><span>🎮 Controller</span><span>New!</span></div>
+    </div>
+  </a>
+</main>
+
+<section id="controls"></section>
+<footer>Use the d-pad or left stick (or the arrow keys / TV remote) to choose · Press the browser's Back button to return here</footer>
+
+<script>
+const CONTROLS = {
+  phiola: ['Phiola\'s Mission controller', [
+    ['<span class="btn">✚</span> / stick', 'move'], ['<span class="btn a">A</span>', 'jump · OK'], ['<span class="btn x">X</span>', 'attack'], ['<span class="btn y">Y</span>', 'throw'],
+    ['<span class="btn b">B</span> / triggers', 'dash · back'], ['<span class="btn">RB</span>', 'use item'], ['<span class="btn">LB</span>', 'walkie-talkie'], ['<span class="btn">Start</span>', 'pause']]],
+  cave: ['The Forgotten Cave controller (one controller each for 2 players)', [
+    ['<span class="btn">✚</span> / stick', 'move'], ['<span class="btn a">A</span>', 'swing pickaxe · OK'], ['<span class="btn b">B</span>', 'use / talk'], ['<span class="btn x">X</span>', 'torch'],
+    ['<span class="btn y">Y</span>', 'snack'], ['<span class="btn">LB</span> / <span class="btn">RB</span>', 'inventory'], ['<span class="btn">Start</span>', 'pause']]],
+  blocks: ['Blocks VS Humans controller', [
+    ['Left stick', 'walk · steer'], ['Right stick', 'look around'], ['<span class="btn a">A</span>', 'jump · handbrake'], ['<span class="btn b">B</span>', 'run'],
+    ['<span class="btn y">Y</span>', 'get in / steal a car'], ['<span class="btn">RT</span> / <span class="btn">LT</span>', 'gas / brake'], ['<span class="btn x">X</span>', 'camera'], ['<span class="btn">View</span>', 'map']]],
+};
+const cards = [...document.querySelectorAll('.card')];
+let sel = Math.max(0, cards.findIndex((c) => c.dataset.id === localStorage.getItem('enzo_last')));
+
+function select(i) {
+  sel = (i + cards.length) % cards.length;
+  cards.forEach((c, k) => c.classList.toggle('sel', k === sel));
+  cards[sel].focus({ preventScroll: false });
+  const [title, rows] = CONTROLS[cards[sel].dataset.id];
+  document.getElementById('controls').innerHTML = `<h3>${title}</h3>` + rows.map(([b, what]) => `<span class="row">${b} ${what}</span>`).join('');
+}
+function open() {
+  localStorage.setItem('enzo_last', cards[sel].dataset.id);
+  location.href = cards[sel].href;
+}
+cards.forEach((c, k) => {
+  c.addEventListener('mouseenter', () => select(k));
+  c.addEventListener('click', () => localStorage.setItem('enzo_last', c.dataset.id));
+});
+addEventListener('keydown', (e) => {
+  const wide = matchMedia('(min-width: 801px)').matches;
+  if (e.key === 'ArrowRight' || (e.key === 'ArrowDown' && !wide)) { select(sel + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft' || (e.key === 'ArrowUp' && !wide)) { select(sel - 1); e.preventDefault(); }
+  if (e.key === 'Enter' || e.key === ' ') { open(); e.preventDefault(); }
+});
+
+// game controllers
+const padEl = document.getElementById('pad');
+let prev = {}, stickWas = 0;
+function poll() {
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
+  padEl.classList.toggle('on', pads.length > 0);
+  padEl.textContent = pads.length ? `🎮 ${pads.length > 1 ? pads.length + ' controllers' : 'Controller'} connected` : '🎮 No controller yet: press a button on it';
+  for (const p of pads) {
+    const was = prev[p.index] || [];
+    const hit = (i) => p.buttons[i] && p.buttons[i].pressed && !was[i];
+    if (hit(15)) select(sel + 1);
+    if (hit(14)) select(sel - 1);
+    if (hit(0) || hit(9)) open();
+    prev[p.index] = p.buttons.map((b) => b.pressed);
+    const x = p.axes[0] || 0, s = Math.abs(x) > 0.6 ? Math.sign(x) : 0;
+    if (s && s !== stickWas) select(sel + s);
+    stickWas = s;
+  }
+  requestAnimationFrame(poll);
+}
+select(sel);
+poll();
+</script>
+</body>
+</html>

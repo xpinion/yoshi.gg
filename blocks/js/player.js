@@ -1,7 +1,7 @@
 // The player's brick when walking around.
-import { makeBrick, animateBrick } from './models.js?v=1798839130';
-import { BOUNDS } from './city.js?v=1798839130';
-import { Input } from './input.js?v=1798839130';
+import { makeBrick, animateBrick } from './models.js?v=1798839838';
+import { BOUNDS } from './city.js?v=1798839838';
+import { Input } from './input.js?v=1798839838';
 
 const WALK = 7, RUN = 12, JUMP = 9.5, GRAVITY = 26;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -35,8 +35,9 @@ export class Player {
     const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
     let mx = fx * a.y - fz * a.x, mz = fz * a.y + fx * a.x;
     const ml = Math.hypot(mx, mz);
-    const speed = Input.held('ShiftLeft', 'ShiftRight') ? RUN : WALK;
-    if (ml > 0) { mx /= ml; mz /= ml; }
+    let speed = Input.held('ShiftLeft', 'ShiftRight') ? RUN : WALK;
+    if (ml > 1) { mx /= ml; mz /= ml; } else speed *= ml; // a controller stick pushed part way walks slower
+    if (ml > 0 && ml < 1) { mx /= ml; mz /= ml; }
     const accel = this.onGround ? 14 : 5;
     this.vx += (mx * speed - this.vx) * Math.min(1, accel * dt);
     this.vz += (mz * speed - this.vz) * Math.min(1, accel * dt);

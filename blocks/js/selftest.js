@@ -81,5 +81,32 @@ export function selftest(g) {
   ok(moving / samples > 0.55, `traffic keeps moving (${Math.round(moving / samples * 100)}% of the time)`);
   ok(trafficAfter >= trafficBefore, `traffic cars are replaced (${trafficBefore} -> ${trafficAfter})`);
   ok(people.list.every((p) => finite(p.x, p.z)), `all ${people.list.length} people are fine`);
+
+  // a game controller (fake one plugged in)
+  const pad = { connected: true, index: 0, buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })), axes: [0, 0, 0, 0] };
+  const realPads = navigator.getGamepads;
+  navigator.getGamepads = () => [pad];
+  const pstep = (n) => { for (let i = 0; i < n; i++) { g.poll(); play(1 / 30); g.endFrame(); } };
+  player.place(-88, 212, 0); g.rig.yaw = 0;
+  pad.axes[1] = -1; pstep(30); pad.axes[1] = 0;
+  ok(player.z > 216, `left stick walks the brick (z=${player.z.toFixed(1)})`);
+  const yaw0 = g.rig.yaw; pad.axes[2] = 1; pstep(15); pad.axes[2] = 0;
+  ok(Math.abs(g.rig.yaw - yaw0) > 0.3, 'right stick turns the camera');
+  pad.buttons[0].pressed = true; pstep(2); pad.buttons[0].pressed = false;
+  ok(player.y > 0.2, 'A jumps');
+  pstep(30);
+  const pc = cars.list.find((c) => c.type === 'parked' && c.x < -100);
+  player.place(pc.x + Math.cos(pc.yaw) * 2.2, pc.z - Math.sin(pc.yaw) * 2.2); pstep(1);
+  pad.buttons[3].pressed = true; pstep(2); pad.buttons[3].pressed = false; pstep(1);
+  ok(player.car === pc, 'Y steals a car');
+  pad.buttons[7].value = 1; pad.buttons[7].pressed = true; pstep(45);
+  ok(pc.speed > 10, `RT is the gas (${pc.speed.toFixed(1)})`);
+  pad.buttons[7].value = 0; pad.buttons[7].pressed = false;
+  pad.buttons[6].value = 1; pad.buttons[6].pressed = true; pstep(60);
+  ok(pc.speed < 1, `LT brakes (${pc.speed.toFixed(1)})`);
+  pad.buttons[6].value = 0; pad.buttons[6].pressed = false; pstep(10);
+  const mode = g.rig.mode; pad.buttons[2].pressed = true; pstep(2); pad.buttons[2].pressed = false;
+  ok(g.rig.mode !== mode, 'X switches the camera');
+  navigator.getGamepads = realPads;
   return out;
 }

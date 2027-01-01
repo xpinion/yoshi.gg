@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blocks VS Humans</title>
-<script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js?v=1798839130" } }</script>
+<script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js?v=1798839838" } }</script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fcdf2; font-family: "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif; user-select: none; }
@@ -28,6 +28,9 @@
     box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
   .swatch::after { content: ''; position: absolute; left: 11px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.22); }
   .swatch.picked { border-color: #ffd21f; transform: scale(1.12); }
+  .clean .overlay, .clean #hud { display: none !important; }
+  .focus { outline: 5px solid #5be0ff; outline-offset: 4px; }
+  body:not(.pad) .padonly, body.pad .keysonly { display: none; }
   #colorName { font-size: 20px; height: 26px; }
   #hud { position: fixed; inset: 0; pointer-events: none; }
   #district { position: absolute; left: 18px; top: 14px; color: #fff; font: 22px "Arial Black", Arial, sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
@@ -69,7 +72,7 @@
 
 <div id="caption" class="overlay" style="display:none">
   <div id="captionText"></div>
-  <div id="skip">Press Space to skip</div>
+  <div id="skip">Press Space (or A) to skip</div>
 </div>
 
 <div id="hud" style="display:none">
@@ -79,13 +82,19 @@
   <div id="prompt"></div>
   <canvas id="minimap" width="200" height="200"></canvas>
   <div id="help">
-    <div class="more">
+    <div class="more padonly">
+      <b>Left stick</b> move / steer &nbsp; <b>Right stick</b> look<br>
+      <b>A</b> jump / brake &nbsp; <b>B</b> run &nbsp; <b>RT</b> gas &nbsp; <b>LT</b> brake<br>
+      <b>Y</b> get in / steal a car, get out<br>
+      <b>X</b> switch camera &nbsp; <b>View</b> map<br>
+    </div>
+    <div class="more keysonly">
       <b>WASD</b> move &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump / brake<br>
       <b>E</b> get in / steal a car, get out<br>
       <b>Mouse</b> look (click the game to lock it, Esc to free it)<br>
       <b>C</b> switch camera &nbsp; <b>M</b> map<br>
     </div>
-    <b>H</b> show / hide help
+    <span class="keysonly"><b>H</b></span><span class="padonly"><b>Start</b></span> show / hide help
   </div>
 </div>
 <canvas id="bigmap"></canvas>
@@ -95,6 +104,6 @@
   // show any start-up error on screen instead of a blank page
   addEventListener('error', (e) => { const l = document.getElementById('loading'); if (l) l.textContent = 'Oops: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'; });
 </script>
-<script type="module" src="js/main.js?v=1798839130"></script>
+<script type="module" src="js/main.js?v=1798839838"></script>
 </body>
 </html>
