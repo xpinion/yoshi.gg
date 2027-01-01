@@ -11,13 +11,17 @@
 <body>
 <header id="global-header"></header>
   <main class="dashboard-container">
-    <!-- Always visible: key numbers and what's being played now -->
+    <!-- Always visible: key numbers, the current month and what's up next -->
     <section class="card-row grid-1" id="index-glance"></section>
     <section class="card-row grid-1" id="index-highlight"></section>
-    <section class="card-row grid-1">
+    <section id="section-summary" class="card-row grid-1">
       <div class="card">
-        <div class="card-header"><h2>Now Playing</h2></div>
-        <div class="card-content" id="now-playing-list"></div>
+        <div class="card-header">
+          <h2>Monthly Summary: <select id="month-select" class="header-dropdown"></select></h2>
+        </div>
+        <div class="card-content" id="monthly-summary-list">
+          <div class="loading-text">Loading Data...</div>
+        </div>
       </div>
     </section>
     <section class="card-row grid-1" id="index-up-next"></section>
@@ -47,17 +51,6 @@
       <div class="card" style="max-height: none;">
         <div class="card-header"><h2>This Month, Years Ago</h2></div>
         <div class="card-content" id="throwback-content"></div>
-      </div>
-    </section>
-
-    <section data-tab="overview" id="section-summary" class="card-row grid-1">
-      <div class="card">
-        <div class="card-header">
-          <h2>Monthly Summary: <select id="month-select" class="header-dropdown"></select></h2>
-        </div>
-        <div class="card-content" id="monthly-summary-list">
-          <div class="loading-text">Loading Data...</div>
-        </div>
       </div>
     </section>
 

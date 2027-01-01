@@ -5,7 +5,6 @@
 function initIndexPage() {
   renderIndexGlance();
   renderIndexHighlights();
-  renderNowPlaying();
   renderIndexUpNext();
   renderYearPace();
   renderThrowback();
@@ -20,7 +19,7 @@ function initIndexPage() {
   });
 }
 
-// --- INDEX: key numbers, Now Playing, and section tabs ---
+// --- INDEX: key numbers and section tabs ---
 function renderIndexGlance() {
   const container = document.getElementById('index-glance');
   if (!container) return;
@@ -171,6 +170,7 @@ function renderIndexHighlights() {
   draw();
 }
 
+// Now Playing is on the Game Log app's Browse home (app/app.js); the Index has the Monthly Summary in its place.
 // Active playthroughs untouched for longer than this are dimmed in Now Playing
 const NOW_PLAYING_IDLE_DAYS = 30;
 

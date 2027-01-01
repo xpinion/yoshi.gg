@@ -52,7 +52,7 @@ function queueItemHtml(item, i, multiplayer) {
     </div>`;
 }
 
-// --- INDEX: Up Next, the next few games of each queue, under Now Playing ---
+// --- INDEX: Up Next, the next few games of each queue, under the Monthly Summary ---
 function renderIndexUpNext() {
   const container = document.getElementById('index-up-next');
   if (!container) return;
