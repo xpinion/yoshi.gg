@@ -12,6 +12,8 @@
   window.addEventListener('resize', fit); fit();
 
   function start() {
+    // Enzo's Games account: saves are kept online for whoever is signed in (js/account.js). I or Select on the title opens it.
+    EnzoAccount.init({ game: 'cave', keys: ['forgottencave_save1', 'forgottencave_online1'], title: 'The Forgotten Cave', reload: true });
     const game = new FC.Game(canvas);
     FC.game = game;
     // testing shortcut, only on this computer: index.html?play=violet jumps straight into the cave
@@ -32,6 +34,7 @@
       acc += Math.min(0.1, (now - last) / 1000); last = now;
       while (acc >= STEP) { FC.Input.poll(); game.update(STEP); FC.Input.endFrame(); acc -= STEP; }
       game.draw();
+      EnzoAccount.showChip(game.state === 'title');
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);

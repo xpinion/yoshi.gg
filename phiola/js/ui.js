@@ -481,7 +481,12 @@
         if (this.t > 0.4 && inp.keyPressed('KeyL')) { A().sfx('select'); this.g.screen = new Leaderboard(this.g, () => this.g.toTitle()); return; }
         if (this.t > 0.4 && inp.keyPressed('KeyR')) { A().sfx('select'); I().clear(); this.g.screen = new Ideas(this.g, () => this.g.toTitle()); return; }
         if (this.t > 0.4 && inp.keyPressed('KeyS')) { A().sfx('select'); I().clear(); this.g.openSpeedruns(); return; }
-        if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) { this.mode = 'slots'; A().sfx('select'); }
+        if (this.t > 0.4 && inp.keyPressed('KeyI')) { A().sfx('select'); window.EnzoAccount.open(); return; }
+        if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) {
+          A().sfx('select');
+          // you sign in first, so the save slots shown are your own
+          this.g.signIn('', () => { this.mode = 'slots'; this.t = 0; }, () => {});
+        }
         return;
       }
       // secret word typed on this screen opens the hidden save-code screen (only its hash is stored here)
@@ -489,6 +494,7 @@
         this.typed = ((this.typed || '') + c[3].toLowerCase()).slice(-6);
         if (PM.Save.hash(this.typed) === 245732162) { this.typed = ''; A().sfx('oneup'); this.g.screen = new SaveCode(this.g, this.sel, () => { this.g.screen = this; }); return; }
       }
+      if (inp.keyPressed('KeyI')) { A().sfx('select'); window.EnzoAccount.open(); return; }
       if (inp.pressed('up')) { this.sel = (this.sel + 2) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('down')) { this.sel = (this.sel + 1) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('back') && this.confirmErase < 0) { this.mode = 'title'; return; }
@@ -524,6 +530,8 @@
         Dr.text(ctx, 'S  Level Speedruns', w / 2 - 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
         Dr.text(ctx, 'R  Recommendations', w / 2 + 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
         Dr.text(ctx, 'L  Leaderboards', w / 2, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        const acc = window.EnzoAccount && window.EnzoAccount.current;
+        Dr.text(ctx, acc ? `Playing as ${acc.name}  ·  I  switch account` : 'I  Sign in', w / 2, 532, { size: 16, align: 'center', color: '#fff8e8', outline: 4 });
         return;
       }
       if (this.mode === 'difficulty') {
@@ -539,6 +547,8 @@
         return;
       }
       Dr.text(ctx, 'Choose a save slot', w / 2, 70, { size: 36, align: 'center', color: '#fff', outline: 7 });
+      const acc = window.EnzoAccount && window.EnzoAccount.current;
+      if (acc) Dr.text(ctx, `${acc.name}'s saves  ·  I  switch account`, w / 2, 98, { size: 15, align: 'center', color: '#5a4a3a' });
       for (let i = 0; i < 3; i++) {
         const s = PM.Save.load(i), y = 110 + i * 120;
         Dr.panel(ctx, w / 2 - 280, y, 560, 100, 600 + i, i === this.sel ? '#ffe58a' : '#fff8e8');

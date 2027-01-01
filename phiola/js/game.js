@@ -36,13 +36,23 @@
       this.state = existing || PM.Save.fresh();
       if (!existing) this.state.hard = !!opts.hard;
       if (!this.state.runId) this.state.runId = PM.LB.newRunId();
-      // every save needs a leaderboard name (older saves are asked the first time they're loaded)
-      this.signIn(this.state.name, (name) => { this.state.name = name; this.persist(); this.continueSlot(); }, () => this.toTitle());
+      // every save belongs to the signed-in account (its name goes on the leaderboards)
+      if (!window.EnzoAccount.current) return this.signIn('', () => this.toTitle(), () => this.toTitle());
+      this.signIn('', (name) => { this.state.name = name; this.persist(); this.continueSlot(); }, () => this.toTitle());
     }
 
     // Make sure we're playing as a name that's really ours, then done(name).
     // name = the one to use, or empty to ask. ESC on the PIN goes to the name box, ESC there calls back().
+    // Signing in uses the Enzo's Games account box (js/account.js): one name + PIN for every game,
+    // with the saves kept online. Already signed in = done right away (I on the title screen switches account).
     signIn(name, done, back) {
+      const Acc = window.EnzoAccount;
+      if (Acc) {
+        if (Acc.current) { PM.LB.adopt(Acc.current.name, Acc.current.key); return done(Acc.current.name); }
+        Acc.onSignIn = (a) => { PM.LB.adopt(a.name, a.key); done(a.name); };
+        Acc.onCancel = () => back();
+        return Acc.open('forced');
+      }
       if (PM.LB.signedIn(name)) return done(name);
       this.mode = 'menu';
       const finish = (n) => { PM.LB.rememberName(n); done(n); };

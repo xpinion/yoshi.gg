@@ -46,6 +46,9 @@
 
   PM.LB = {
     PENALTY, reached, fmt, fmtShort, newRunId, shared,
+    // the Enzo's Games account (js/account.js) signed in: use its key for the leaderboards too
+    adopt(name, key) { setKey(name, key); try { localStorage.setItem(NAME_KEY, name); } catch (e) { /* ignore */ } },
+    keyFor(name) { return keys()[canon(name)] || null; },
     signedIn(name) { return !!name && (!!keys()[canon(name)] || offlineAs === canon(name)); },
     spelled,
     playOffline(name) { offlineAs = canon(name); },

@@ -37,6 +37,8 @@ function poll() {
     pad.rx += dead(p.axes[2] || 0); pad.ry += dead(p.axes[3] || 0);
     pad.gas = Math.max(pad.gas, bv(7)); pad.brake = Math.max(pad.brake, bv(6));
   }
+  // while the sign-in box is open it has the controller (buttons still held when it closes don't count as new presses)
+  if (window.EnzoAccount && EnzoAccount.isOpen) { Object.assign(pad, { lx: 0, ly: 0, rx: 0, ry: 0, gas: 0, brake: 0 }); padDown.clear(); for (const c of now) padDown.add(c); return; }
   for (const c of now) if (!padDown.has(c)) pressed.add(c);
   padDown.clear(); for (const c of now) padDown.add(c);
   // the right stick turns the camera like moving the mouse

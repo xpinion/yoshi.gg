@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Blocks VS Humans</title>
-<script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js?v=1798839838" } }</script>
+<script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js?v=1798842166" } }</script>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; overflow: hidden; background: #8fcdf2; font-family: "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif; user-select: none; }
@@ -19,6 +19,7 @@
     padding: 14px 40px; margin: 8px; cursor: pointer; box-shadow: 0 6px 0 #7b1c16; min-width: 260px; }
   .btn:hover { filter: brightness(1.1); }
   .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7b1c16; }
+  .btn.gray { background: #4a5570; box-shadow: 0 6px 0 #2c3346; font-size: 20px; }
   .btn.blue { background: #1e5aa8; box-shadow: 0 6px 0 #123a70; }
   #colors { justify-content: flex-end; padding-bottom: 40px; }
   .panel { background: rgba(20, 30, 50, .78); border-radius: 18px; padding: 20px 28px; color: #fff; text-align: center; }
@@ -59,6 +60,7 @@
   <div class="sub">A new life in Block City</div>
   <button class="btn" id="btnNew">New Life</button>
   <button class="btn blue" id="btnContinue">Continue</button>
+  <button class="btn gray" id="btnAccount">👤 Sign in</button>
 </div>
 
 <div id="colors" class="overlay" style="display:none">
@@ -104,6 +106,7 @@
   // show any start-up error on screen instead of a blank page
   addEventListener('error', (e) => { const l = document.getElementById('loading'); if (l) l.textContent = 'Oops: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'; });
 </script>
-<script type="module" src="js/main.js?v=1798839838"></script>
+<script src="js/account.js?v=1798842166"></script>
+<script type="module" src="js/main.js?v=1798842166"></script>
 </body>
 </html>

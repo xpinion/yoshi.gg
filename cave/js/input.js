@@ -49,6 +49,8 @@ FC.Input = (() => {
       if (ax < -0.45) now.add('left'); if (ax > 0.45) now.add('right');
       if (ay < -0.45) now.add('up'); if (ay > 0.45) now.add('down');
       const prev = padPrev[pad.index] || new Set();
+      // while the sign-in box is open it has the controller (held buttons don't count as new presses when it closes)
+      if (window.EnzoAccount && EnzoAccount.isOpen) { padPrev[pad.index] = now; return; }
       for (const a of now) { padHeld[pi].add(a); if (!prev.has(a)) { pressed[pi].add(a); if (FC.Audio) FC.Audio.unlock(); } }
       padPrev[pad.index] = now;
     });

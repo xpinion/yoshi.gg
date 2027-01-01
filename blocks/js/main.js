@@ -1,15 +1,15 @@
 // Blocks VS Humans — start-up, screens (title, colour pick, landing scene) and the main loop.
 import * as THREE from 'three';
-import { City, AIRPORT_SPAWN, RUNWAY_Z } from './city.js?v=1798839838';
-import { Player } from './player.js?v=1798839838';
-import { Cars } from './cars.js?v=1798839838';
-import { People } from './people.js?v=1798839838';
-import { CameraRig } from './camera.js?v=1798839838';
-import { Hud } from './hud.js?v=1798839838';
-import { Input } from './input.js?v=1798839838';
-import { makePlane } from './models.js?v=1798839838';
-import * as Save from './save.js?v=1798839838';
-import { selftest } from './selftest.js?v=1798839838';
+import { City, AIRPORT_SPAWN, RUNWAY_Z } from './city.js?v=1798842166';
+import { Player } from './player.js?v=1798842166';
+import { Cars } from './cars.js?v=1798842166';
+import { People } from './people.js?v=1798842166';
+import { CameraRig } from './camera.js?v=1798842166';
+import { Hud } from './hud.js?v=1798842166';
+import { Input } from './input.js?v=1798842166';
+import { makePlane } from './models.js?v=1798842166';
+import * as Save from './save.js?v=1798842166';
+import { selftest } from './selftest.js?v=1798842166';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -42,6 +42,8 @@ addEventListener('resize', () => {
 const city = new City(scene);
 const cars = new Cars(scene, city);
 const people = new People(scene, city);
+// Enzo's Games account: the save is kept online for whoever is signed in (see js/account.js)
+EnzoAccount.init({ game: 'blocks', keys: ['blocks_vs_humans_save_v1'], title: 'Blocks VS Humans', reload: true });
 let save = Save.load();
 const player = new Player(scene, city, save?.color || '#c4281c');
 const rig = new CameraRig(camera, city);
@@ -58,6 +60,7 @@ let state = 'title', t = 0, plane = null, bigMap = false, saveTimer = 0;
 // ---- moving between buttons with a controller, the arrow keys or a TV remote ----
 let focused = null, stickWas = 0;
 function menuNav() {
+  if (EnzoAccount.isOpen) return;
   const root = state === 'title' ? $('title') : state === 'color' ? $('colors') : null;
   if (!root) return;
   const items = [...root.querySelectorAll('button')].filter((b) => b.offsetParent !== null);
@@ -103,6 +106,8 @@ $('btnNew').onclick = () => {
   setState('color');
 };
 $('btnContinue').onclick = () => startPlay(false);
+$('btnAccount').onclick = () => EnzoAccount.open();
+const accountLabel = () => { const a = EnzoAccount.current, t = a ? '👤 ' + a.name : '👤 Sign in'; if ($('btnAccount').textContent !== t) $('btnAccount').textContent = t; };
 
 const sw = $('swatches');
 for (const [name, hex] of COLORS) {
@@ -247,6 +252,7 @@ function frame() {
   t += dt;
   Input.poll();
   menuNav();
+  if (state === 'title') accountLabel();
   document.body.classList.toggle('pad', Input.pad.connected);
   if (state === 'title') { titleCam(); cars.update(dt, player); people.update(dt, cars, 224, 224); }
   else if (state === 'color') { colorCam(); people.update(dt, cars, player.x, player.z); cars.update(dt, player); }

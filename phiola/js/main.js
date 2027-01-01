@@ -21,6 +21,13 @@
   }
 
   function start() {
+  // Enzo's Games account: the save slots and unlocks are kept online for whoever is signed in
+  const saveKeys = [0, 1, 2].map((i) => 'pholias-mission-slot-' + i).concat('pholias-mission-unlocks');
+  EnzoAccount.init({ game: 'phiola', keys: saveKeys, title: "Phiola's Mission", reload: false });
+  if (!EnzoAccount.current) {   // signed in here before accounts were shared: carry that sign-in over
+    const n = PM.LB.lastName(), k = n && PM.LB.keyFor(n);
+    if (k) EnzoAccount.setAccount(PM.LB.spelled(n), k);
+  }
   const game = new PM.GameClass(canvas);
   const STEP = 1 / 60;
   let last = performance.now(), acc = 0;

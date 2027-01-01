@@ -54,6 +54,8 @@
       if (ax < -0.5) now.add('ArrowLeft'); if (ax > 0.5) now.add('ArrowRight');
       if (ay < -0.6) now.add('PadUp'); if (ay > 0.6) now.add('ArrowDown');
     }
+    // while the sign-in box is open it has the controller (buttons still held when it closes don't count as new presses)
+    if (window.EnzoAccount && EnzoAccount.isOpen) { padDown.clear(); for (const c of now) padDown.add(c); return; }
     for (const c of now) if (!padDown.has(c)) { pressed.add(c); PM.Audio && PM.Audio.unlock(); }
     for (const c of padDown) if (!now.has(c)) released.add(c);
     padDown.clear(); for (const c of now) padDown.add(c);
