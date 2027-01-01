@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blocks VS Humans</title>
+<script type="importmap">{ "imports": { "three": "./js/lib/three.module.min.js?v=1798839130" } }</script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fcdf2; font-family: "Arial Rounded MT Bold", "Trebuchet MS", Arial, sans-serif; user-select: none; }
+  canvas { display: block; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .overlay > * { pointer-events: auto; }
+  .logo { font-family: "Arial Black", Arial, sans-serif; font-size: clamp(38px, 7vw, 84px); color: #ffd21f; letter-spacing: 2px;
+    text-shadow: 0 5px 0 #c4281c, 0 9px 0 #7b1c16, 0 14px 18px rgba(0,0,0,.45); margin: 0 0 8px; text-align: center; line-height: 1; }
+  .logo span { color: #fff; text-shadow: 0 5px 0 #1e5aa8, 0 9px 0 #123a70, 0 14px 18px rgba(0,0,0,.45); }
+  .sub { color: #fff; font-size: 20px; text-shadow: 0 2px 4px rgba(0,0,0,.6); margin-bottom: 34px; }
+  .btn { font: bold 24px "Arial Black", Arial, sans-serif; color: #fff; background: #c4281c; border: none; border-radius: 10px;
+    padding: 14px 40px; margin: 8px; cursor: pointer; box-shadow: 0 6px 0 #7b1c16; min-width: 260px; }
+  .btn:hover { filter: brightness(1.1); }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7b1c16; }
+  .btn.blue { background: #1e5aa8; box-shadow: 0 6px 0 #123a70; }
+  #colors { justify-content: flex-end; padding-bottom: 40px; }
+  .panel { background: rgba(20, 30, 50, .78); border-radius: 18px; padding: 20px 28px; color: #fff; text-align: center; }
+  .panel h2 { margin: 0 0 4px; font: 28px "Arial Black", Arial, sans-serif; }
+  #swatches { display: grid; grid-template-columns: repeat(8, 50px); gap: 10px; margin: 14px auto; justify-content: center; }
+  .swatch { width: 50px; height: 50px; border-radius: 8px; border: 3px solid rgba(255,255,255,.35); cursor: pointer; position: relative;
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.25); }
+  .swatch::after { content: ''; position: absolute; left: 11px; top: 11px; width: 22px; height: 22px; border-radius: 50%; background: rgba(255,255,255,.22); }
+  .swatch.picked { border-color: #ffd21f; transform: scale(1.12); }
+  #colorName { font-size: 20px; height: 26px; }
+  #hud { position: fixed; inset: 0; pointer-events: none; }
+  #district { position: absolute; left: 18px; top: 14px; color: #fff; font: 22px "Arial Black", Arial, sans-serif; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+  #toast { position: absolute; left: 0; right: 0; top: 18%; text-align: center; color: #fff; font: 44px "Arial Black", Arial, sans-serif;
+    text-shadow: 0 4px 0 rgba(0,0,0,.35), 0 0 14px rgba(0,0,0,.5); opacity: 0; transition: opacity .5s; }
+  #toast.show { opacity: 1; }
+  #message { position: absolute; left: 0; right: 0; top: 60px; text-align: center; color: #fff; font-size: 22px; text-shadow: 0 2px 4px rgba(0,0,0,.8); opacity: 0; transition: opacity .6s; }
+  #message.show { opacity: 1; }
+  #prompt { position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%); background: rgba(20,30,50,.8); color: #fff;
+    padding: 10px 22px; border-radius: 10px; font-size: 20px; display: none; white-space: nowrap; }
+  #minimap { position: absolute; right: 16px; bottom: 16px; width: 200px; height: 200px; }
+  #help { position: absolute; left: 16px; bottom: 16px; background: rgba(20,30,50,.7); color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 14px; line-height: 1.55; }
+  #help b { color: #ffd21f; }
+  #help.hidden .more { display: none; }
+  #bigmap { position: fixed; inset: 0; display: none; pointer-events: none; }
+  #caption { justify-content: flex-end; padding-bottom: 60px; }
+  #captionText { color: #fff; font: 30px "Arial Black", Arial, sans-serif; text-shadow: 0 3px 6px rgba(0,0,0,.7); text-align: center; }
+  #skip { color: #fff; opacity: .8; margin-top: 10px; font-size: 16px; text-shadow: 0 2px 4px rgba(0,0,0,.7); }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .1s; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff; font: 28px "Arial Black", Arial, sans-serif; background: #8fcdf2; }
+</style>
+</head>
+<body>
+<div id="title" class="overlay" style="display:none">
+  <h1 class="logo">BLOCKS <span>VS</span> HUMANS</h1>
+  <div class="sub">A new life in Block City</div>
+  <button class="btn" id="btnNew">New Life</button>
+  <button class="btn blue" id="btnContinue">Continue</button>
+</div>
+
+<div id="colors" class="overlay" style="display:none">
+  <div class="panel">
+    <h2>Pick your brick's color</h2>
+    <div id="swatches"></div>
+    <div id="colorName"></div>
+    <button class="btn" id="btnFly">✈ Fly to Block City</button>
+  </div>
+</div>
+
+<div id="caption" class="overlay" style="display:none">
+  <div id="captionText"></div>
+  <div id="skip">Press Space to skip</div>
+</div>
+
+<div id="hud" style="display:none">
+  <div id="district"></div>
+  <div id="toast"></div>
+  <div id="message"></div>
+  <div id="prompt"></div>
+  <canvas id="minimap" width="200" height="200"></canvas>
+  <div id="help">
+    <div class="more">
+      <b>WASD</b> move &nbsp; <b>Shift</b> run &nbsp; <b>Space</b> jump / brake<br>
+      <b>E</b> get in / steal a car, get out<br>
+      <b>Mouse</b> look (click the game to lock it, Esc to free it)<br>
+      <b>C</b> switch camera &nbsp; <b>M</b> map<br>
+    </div>
+    <b>H</b> show / hide help
+  </div>
+</div>
+<canvas id="bigmap"></canvas>
+<div id="fade"></div>
+<div id="loading">Building Block City…</div>
+<script>
+  // show any start-up error on screen instead of a blank page
+  addEventListener('error', (e) => { const l = document.getElementById('loading'); if (l) l.textContent = 'Oops: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'; });
+</script>
+<script type="module" src="js/main.js?v=1798839130"></script>
+</body>
+</html>
