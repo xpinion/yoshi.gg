@@ -42,6 +42,18 @@ function watchTitleCard(title, line) {
 }
 const watchEpisode = next => `S${next.s} E${next.e}${next.title ? ` · ${next.title}` : ''}`;
 
+// Titles by who they're watched with: Self, one person, then people together
+function watchGroups(titles) {
+  const groups = new Map();
+  titles.forEach(t => {
+    const names = t.with ? watchPeople(t.with).sort() : [], name = names.join(' & ') || 'Self';
+    if (!groups.has(name)) groups.set(name, { name, size: names.length, titles: [] });
+    groups.get(name).titles.push(t);
+  });
+  const partners = ((rawData && rawData.partners) || []).map(p => p.name), place = g => partners.includes(g.name) ? partners.indexOf(g.name) : partners.length;
+  return [...groups.values()].sort((a, b) => a.size - b.size || place(a) - place(b) || a.name.localeCompare(b.name));
+}
+
 // Everything finished with a date: movies, and each season of a show, latest first
 function watchFinished(titles) {
   const done = [];
@@ -148,7 +160,7 @@ function initWatchPage() {
       ${stat('Seasons finished', seasons.length, `${inYear(seasons).length} in ${year}`)}
       ${stat('Movies finished', movies.length, `${inYear(movies).length} in ${year}`)}
     </div></section>
-    ${watching.length ? card('Watching Now', '', grid(watching, nextLine)) : ''}
+    ${watchGroups(watching).map(g => card(`Watching Now (${escapeHTML(g.name)})`, '', grid(g.titles, nextLine))).join('')}
     ${waiting.length ? card('Waiting for New Episodes', '', grid(waiting, waitLine)) : ''}
     ${want.length ? card('Want to Watch', watchPlural(want.length, 'title'), `<div class="watch-grid">${want.map(t => watchTitleCard(t, '')).join('')}</div>`) : ''}
     ${finishedHtml ? card('Finished', 'seasons and movies', finishedHtml) : ''}
