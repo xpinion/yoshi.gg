@@ -1,6 +1,6 @@
 // Keyboard and game-controller input. Both WASD and arrow keys work.
 // A controller acts like pressing keys: A = Space+Enter (jump / ok), B = K+Backspace (dash / back),
-// X = U (attack), Y = I (throw), RB = Y (item), LB / Select = Q (walkie-talkie), Start = Esc (pause),
+// X = attack (and erase on the save screen), Y = I (throw), RB = Y (item), LB / Select = Q (walkie-talkie), Start = Esc (pause),
 // triggers = K (dash), d-pad / left stick = move.
 (function () {
   const BINDINGS = {
@@ -9,7 +9,7 @@
     up: ['KeyW', 'ArrowUp', 'PadUp'],
     down: ['KeyS', 'ArrowDown'],
     jump: ['KeyW', 'ArrowUp', 'Space'],
-    attack: ['KeyU'],
+    attack: ['KeyU', 'PadX'],
     throw: ['KeyI'],
     item: ['KeyY'],
     dash: ['KeyK', 'ShiftLeft', 'ShiftRight'],
@@ -42,16 +42,18 @@
   window.addEventListener('blur', () => down.clear());
 
   // ---- controllers: read once per frame by poll() ----
-  const PAD = { 0: ['Space', 'Enter'], 1: ['KeyK', 'Backspace'], 2: ['KeyU'], 3: ['KeyI'], 4: ['KeyQ'], 5: ['KeyY'],
+  const PAD = { 0: ['Space', 'Enter'], 1: ['KeyK', 'Backspace'], 2: ['PadX'], 3: ['KeyI'], 4: ['KeyQ'], 5: ['KeyY'],
     6: ['KeyK'], 7: ['KeyK'], 8: ['KeyQ'], 9: ['Escape'], 12: ['PadUp'], 13: ['ArrowDown'], 14: ['ArrowLeft'], 15: ['ArrowRight'] };
   const padDown = new Set();
+  let padOn = false;
   function poll() {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected) : [];
     const now = new Set();
+    padOn = pads.length > 0;
     for (const pad of pads) {
       pad.buttons.forEach((b, i) => { if (PAD[i] && (b.pressed || b.value > 0.5)) PAD[i].forEach((c) => now.add(c)); });
       const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
-      if (ax < -0.5) now.add('ArrowLeft'); if (ax > 0.5) now.add('ArrowRight');
+      if (ax < -0.4) now.add('ArrowLeft'); if (ax > 0.4) now.add('ArrowRight');
       if (ay < -0.6) now.add('PadUp'); if (ay > 0.6) now.add('ArrowDown');
     }
     // while the sign-in box is open it has the controller (buttons still held when it closes don't count as new presses)
@@ -62,11 +64,45 @@
   }
   const isDown = (c) => down.has(c) || padDown.has(c);
 
+  // With a controller connected, on-screen hints name its buttons instead of keyboard keys
+  // (Draw.text and Draw.wrap pass every string through this).
+  const HINTS = [
+    [/Use A \/ D or the ← \/ → arrows to walk!/g, 'Use the left stick or d-pad to walk!'],
+    [/Press W, ↑ or SPACE to jump/g, 'Press A to jump'],
+    [/Press S or ↓ to duck/g, 'Push the stick down to duck'],
+    [/Press K or SHIFT to dash/g, 'Press B or a trigger to dash'],
+    [/Press Q or TAB/g, 'Press LB'],
+    [/Press ESC any time to pause/g, 'Press Start any time to pause'],
+    [/S\/↓ to dive/g, 'down to dive'],
+    [/Hold ← to slow down a little, → to speed up/g, 'Hold the stick left to slow down a little, right to speed up'],
+    [/\(U\)/g, '(X)'], [/\b(with|Press) U\b/g, '$1 X'],
+    [/\b([Hh]old) I\b/g, '$1 Y'],
+    [/\bPress Y\b/g, 'Press RB'], [/\(Y to use\)/g, '(RB to use)'],
+    [/\bI {2}(switch account|Sign in)/g, 'Y  $1'],
+    [/ENTER \/ SPACE/g, 'A'], [/DELETE or X|DELETE\/X/g, 'X'],
+    [/\bR race again/g, 'Y race again'],
+    [/\bENTER\b/g, 'A'], [/\bESC: skip/g, 'Start: skip'], [/\bESC\b/g, 'B'],
+    [/\barrows:/g, 'stick:'],
+  ];
+  const hintCache = new Map();
+  function hint(s) {
+    if (!padOn || typeof s !== 'string' || !/[A-Z←↓(]/.test(s)) return s;
+    let r = hintCache.get(s);
+    if (r === undefined) {
+      r = s; for (const [re, to] of HINTS) r = r.replace(re, to);
+      if (hintCache.size > 2000) hintCache.clear();
+      hintCache.set(s, r);
+    }
+    return r;
+  }
+
   const any = (set, action) => BINDINGS[action].some((c) => set.has(c));
 
   PM.Input = {
     BINDINGS,
     poll,
+    hint,
+    padConnected: () => padOn,
     held: (a) => BINDINGS[a].some(isDown),
     pressed: (a) => any(pressed, a),
     released: (a) => any(released, a),

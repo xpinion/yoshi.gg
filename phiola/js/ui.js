@@ -36,7 +36,7 @@
     // item slot
     Dr.rect(ctx, 250, 18, 46, 46, 702, '#efe2c6', 2.2, 0.8);
     if (s.item) Dr.item(ctx, s.item, 273, 41, 1.15, g.time);
-    Dr.text(ctx, 'Y', 291, 62, { size: 12, color: '#7a6a5a', align: 'right' });
+    Dr.text(ctx, PM.Input.padConnected() ? 'RB' : 'Y', 291, 62, { size: 12, color: '#7a6a5a', align: 'right' });
     if (p && p.effect) {
       const frac = p.effectT / C().POWERUP_DURATION;
       Dr.panel(ctx, 320, 8, 150, 40, 703, 'rgba(255,248,232,0.92)');
@@ -68,7 +68,7 @@
     if (unread) {
       Dr.dot(ctx, wx + 16, wy - 22, 9, '#3fa8ff');
       Dr.text(ctx, '' + g.radio.queue.length, wx + 16, wy - 17, { size: 13, color: '#fff', align: 'center' });
-      Dr.text(ctx, 'Q', wx, wy + 40, { size: 14, color: '#bfe2ff', align: 'center', outline: 3 });
+      Dr.text(ctx, PM.Input.padConnected() ? 'LB' : 'Q', wx, wy + 40, { size: 14, color: '#bfe2ff', align: 'center', outline: 3 });
     }
     // level name banner
     if (g.bannerT > 0) {
@@ -168,7 +168,12 @@
       // controls
       Dr.panel(ctx, 470, 50, 430, 440, 830, '#fff8e8');
       Dr.text(ctx, 'Controls', 685, 100, { size: 28, align: 'center' });
-      const rows = [
+      const rows = PM.Input.padConnected() ? [
+        ['Move', 'Left stick or d-pad'], ['Jump', 'A (hold = higher)'], ['Duck', 'Stick down'],
+        ['Drop through ledge', 'Duck + Jump'], ['Paw attack', 'X'], ['Pounce', 'Land on an enemy'],
+        ['Dash', 'B or a trigger'], ['Use item', 'RB'], ['Throw', 'Hold Y, release'],
+        ['Walkie-talkie', 'LB or View'], ['Pause', 'Start'],
+      ] : [
         ['Move', 'A / D   or   ← / →'], ['Jump', 'W, ↑ or SPACE (hold = higher)'], ['Duck', 'S or ↓'],
         ['Drop through ledge', 'Duck + Jump'], ['Paw attack', 'U'], ['Pounce', 'Land on an enemy'],
         ['Dash', 'K or SHIFT'], ['Use item', 'Y'], ['Throw', 'Hold I, release'],
@@ -340,7 +345,7 @@
     update(dt) {
       this.t += dt;
       scrollList(this.lb, dt, 10);
-      if (this.g.state.speedrun && this.t > 0.8 && I().keyPressed('KeyR')) { A().sfx('select'); I().clear(); this.g.startSpeedrun(this.g.level.num, this.g.state.name); return; }
+      if (this.g.state.speedrun && this.t > 0.8 && (I().keyPressed('KeyR') || (PM.Input.padConnected() && I().keyPressed('KeyI')))) { A().sfx('select'); I().clear(); this.g.startSpeedrun(this.g.level.num, this.g.state.name); return; }
       if (this.t > 0.8 && (I().keyPressed('Enter') || I().keyPressed('Space') || I().keyPressed('KeyU'))) { A().sfx('select'); this.onDone(); }
     }
     draw(ctx) {
@@ -478,15 +483,25 @@
         return;
       }
       if (this.mode === 'title') {
-        if (this.t > 0.4 && inp.keyPressed('KeyL')) { A().sfx('select'); this.g.screen = new Leaderboard(this.g, () => this.g.toTitle()); return; }
-        if (this.t > 0.4 && inp.keyPressed('KeyR')) { A().sfx('select'); I().clear(); this.g.screen = new Ideas(this.g, () => this.g.toTitle()); return; }
-        if (this.t > 0.4 && inp.keyPressed('KeyS')) { A().sfx('select'); I().clear(); this.g.openSpeedruns(); return; }
-        if (this.t > 0.4 && inp.keyPressed('KeyI')) { A().sfx('select'); window.EnzoAccount.open(); return; }
-        if (this.t > 0.4 && (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU'))) {
-          A().sfx('select');
-          // you sign in first, so the save slots shown are your own
-          this.g.signIn('', () => { this.mode = 'slots'; this.t = 0; }, () => {});
-        }
+        if (this.t <= 0.4) return;
+        // 0 start, 1 speedruns, 2 leaderboards, 3 recommendations, 4 account: stick / d-pad / arrows move, A / Enter picks
+        const go = [
+          () => this.g.signIn('', () => { this.mode = 'slots'; this.t = 0; }, () => {}),   // you sign in first, so the save slots shown are your own
+          () => { I().clear(); this.g.openSpeedruns(); },
+          () => { this.g.screen = new Leaderboard(this.g, () => this.g.toTitle()); },
+          () => { I().clear(); this.g.screen = new Ideas(this.g, () => this.g.toTitle()); },
+          () => window.EnzoAccount.open(),
+        ];
+        const hot = { KeyS: 1, KeyL: 2, KeyR: 3, KeyI: 4 };
+        for (const k in hot) if (inp.keyPressed(k)) { A().sfx('select'); go[hot[k]](); return; }
+        const f = this.focus || 0;
+        let nf = f;
+        if (inp.keyPressed('ArrowDown')) nf = f === 0 ? 2 : 4;
+        else if (inp.keyPressed('ArrowUp') || inp.keyPressed('PadUp') || inp.keyPressed('KeyW')) nf = f === 4 ? 2 : 0;
+        else if ((inp.keyPressed('ArrowLeft') || inp.keyPressed('KeyA')) && (f === 2 || f === 3)) nf = f - 1;
+        else if ((inp.keyPressed('ArrowRight') || inp.keyPressed('KeyD')) && (f === 1 || f === 2)) nf = f + 1;
+        if (nf !== f) { this.focus = nf; A().sfx('move'); }
+        if (inp.keyPressed('Enter') || inp.keyPressed('Space') || inp.keyPressed('KeyU')) { A().sfx('select'); go[this.focus || 0](); }
         return;
       }
       // secret word typed on this screen opens the hidden save-code screen (only its hash is stored here)
@@ -498,7 +513,7 @@
       if (inp.pressed('up')) { this.sel = (this.sel + 2) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('down')) { this.sel = (this.sel + 1) % 3; this.confirmErase = -1; A().sfx('move'); }
       if (inp.pressed('back') && this.confirmErase < 0) { this.mode = 'title'; return; }
-      if (inp.keyPressed('Delete') || inp.keyPressed('KeyX')) {
+      if (inp.keyPressed('Delete') || inp.keyPressed('KeyX') || inp.keyPressed('PadX')) {
         if (PM.Save.load(this.sel)) {
           if (this.confirmErase === this.sel) { PM.Save.erase(this.sel); this.confirmErase = -1; A().sfx('crumble'); }
           else { this.confirmErase = this.sel; A().sfx('nope'); }
@@ -526,12 +541,23 @@
         Dr.cat(ctx, px, 440, 'pholia', { pose: 'run', t, scale: 1.8 });
         Dr.cat(ctx, w * 0.5, 440, 'tommy', { pose: 'sit', t, scale: 1.5, facing: -1 });
         Dr.text(ctx, 'still waiting...', w * 0.5 + 20, 350, { size: 14, color: '#5a4a3a', align: 'center' });
-        if (Math.floor(t * 2) % 2 === 0) Dr.text(ctx, 'Press ENTER to start', w / 2, 318, { size: 26, align: 'center', color: '#fff', outline: 6 });
-        Dr.text(ctx, 'S  Level Speedruns', w / 2 - 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
-        Dr.text(ctx, 'R  Recommendations', w / 2 + 230, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
-        Dr.text(ctx, 'L  Leaderboards', w / 2, 500, { size: 18, align: 'center', color: '#fff', outline: 4 });
+        const pad = PM.Input.padConnected(), f = this.focus || 0;
         const acc = window.EnzoAccount && window.EnzoAccount.current;
-        Dr.text(ctx, acc ? `Playing as ${acc.name}  ·  I  switch account` : 'I  Sign in', w / 2, 532, { size: 16, align: 'center', color: '#fff8e8', outline: 4 });
+        // the chosen item gets a dark pill behind it and yellow letters
+        const item = (i, label, x, y, size) => {
+          if (i === f) {
+            ctx.save(); ctx.fillStyle = 'rgba(70,45,25,0.55)';
+            const bw = label.length * size * 0.52 + 36, bh = size + 16;
+            if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - bw / 2, y - size - 4, bw, bh, bh / 2); ctx.fill(); } else ctx.fillRect(x - bw / 2, y - size - 4, bw, bh);
+            ctx.restore();
+          }
+          Dr.text(ctx, label, x, y, { size, align: 'center', color: i === f ? '#ffe58a' : '#fff', outline: size > 20 ? 6 : 4 });
+        };
+        if (f !== 0 || Math.floor(t * 2) % 2 === 0) item(0, pad ? 'Press A to start' : 'Press ENTER to start', w / 2, 318, 26);
+        item(1, pad ? 'Level Speedruns' : 'S  Level Speedruns', w / 2 - 230, 500, 18);
+        item(2, pad ? 'Leaderboards' : 'L  Leaderboards', w / 2, 500, 18);
+        item(3, pad ? 'Recommendations' : 'R  Recommendations', w / 2 + 230, 500, 18);
+        item(4, acc ? `Playing as ${acc.name}  ·  ${pad ? '' : 'I  '}switch account` : (pad ? 'Sign in' : 'I  Sign in'), w / 2, 532, 16);
         return;
       }
       if (this.mode === 'difficulty') {

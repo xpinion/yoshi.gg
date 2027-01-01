@@ -478,6 +478,7 @@
   }
 
   function text(ctx, str, x, y, o = {}) {
+    if (PM.Input && PM.Input.hint) str = PM.Input.hint(str);
     ctx.font = `${Math.round((o.size || 18) * FONT_SCALE)}px ${o.font || 'PatrickHand, "Comic Sans MS", cursive'}`;
     ctx.textAlign = o.align || 'left';
     ctx.textBaseline = o.baseline || 'alphabetic';
@@ -487,6 +488,7 @@
     if (o.bold !== false) { ctx.lineWidth = Math.max(0.6, (o.size || 18) * 0.045); ctx.strokeStyle = o.color || INK; ctx.strokeText(str, x, y); }
   }
   function wrap(ctx, str, maxW, size = 18) {
+    if (PM.Input && PM.Input.hint) str = PM.Input.hint(str);
     ctx.font = `${Math.round(size * FONT_SCALE)}px PatrickHand, "Comic Sans MS", cursive`;
     const out = [];
     for (const para of String(str).split('\n')) {
