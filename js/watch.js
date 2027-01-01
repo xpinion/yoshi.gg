@@ -162,7 +162,7 @@ function initWatchPage() {
     </div></section>
     ${watchGroups(watching).map(g => card(`Watching Now (${escapeHTML(g.name)})`, '', grid(g.titles, nextLine))).join('')}
     ${waiting.length ? card('Waiting for New Episodes', '', grid(waiting, waitLine)) : ''}
-    ${want.length ? card('Want to Watch', watchPlural(want.length, 'title'), `<div class="watch-grid">${want.map(t => watchTitleCard(t, '')).join('')}</div>`) : ''}
+    ${watchGroups(want.map(t => ({ ...t, with: t.lastWith, lastWith: '' }))).map(g => card(`Want to Watch (${escapeHTML(g.name)})`, watchPlural(g.titles.length, 'title'), `<div class="watch-grid">${g.titles.map(t => watchTitleCard(t, '')).join('')}</div>`)).join('')}
     ${finishedHtml ? card('Finished', 'seasons and movies', finishedHtml) : ''}
     ${peopleHtml ? card('Who Watched', 'a sitting together counts for each person', peopleHtml) : ''}
     ${log.length ? card('History', '', '<div id="watch-history"></div>') : ''}
