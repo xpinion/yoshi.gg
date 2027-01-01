@@ -302,4 +302,20 @@
   };
   window.EnzoAccount = api;
   requestAnimationFrame(padLoop);
+
+  // Keep the screen awake while one of Enzo's games is open: a TV or laptop only sees controller
+  // presses as "nobody is using me" and would go to sleep. Browsers without this just ignore it.
+  let wake = null, asking = false;
+  async function keepAwake() {
+    if (wake || asking || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    asking = true;
+    try { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); }
+    catch (e) { /* not allowed yet (some browsers want a button press first): tried again below */ }
+    asking = false;
+  }
+  document.addEventListener('visibilitychange', keepAwake);   // switching back to the game asks again
+  for (const t of ['pointerdown', 'keydown']) addEventListener(t, keepAwake, true);
+  setInterval(keepAwake, 20000);
+  keepAwake();
+  api.isAwake = () => !!wake;
 })();

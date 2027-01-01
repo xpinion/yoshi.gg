@@ -1,7 +1,7 @@
 // The player's brick when walking around.
-import { makeBrick, animateBrick } from './models.js?v=1798844975';
-import { BOUNDS } from './city.js?v=1798844975';
-import { Input } from './input.js?v=1798844975';
+import { makeBrick, animateBrick } from './models.js?v=1798847507';
+import { BOUNDS } from './city.js?v=1798847507';
+import { Input } from './input.js?v=1798847507';
 
 const WALK = 7, RUN = 12, JUMP = 9.5, GRAVITY = 26;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));

@@ -1,5 +1,5 @@
 // On-screen info: district name, prompts, the minimap (turns with the camera) and the big map (M).
-import { N, P, HALF, CITY, BOUNDS, lotDistrict, DISTRICTS, districtAt } from './city.js?v=1798844975';
+import { N, P, HALF, CITY, BOUNDS, lotDistrict, DISTRICTS, districtAt } from './city.js?v=1798847507';
 
 const MX0 = -720, MZ0 = BOUNDS.z0, MX1 = BOUNDS.x1, MZ1 = BOUNDS.z1; // map covers this world area
 const ROADW = 12;
