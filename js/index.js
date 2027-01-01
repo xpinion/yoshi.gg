@@ -321,9 +321,13 @@ function setupIndexTabs() {
   select(valid.includes(fromHash) ? fromHash : valid.includes(saved) ? saved : 'overview');
 }
 
-// Backwards compatibility wrapper for index.html
-function renderMonthlySummary(monthKey, containerId = 'monthly-summary-list') {
-  renderTimeframeSummary(monthKey, 'monthly', containerId);
+// The Monthly Summary card: one month drawn as on monthly.html, with its stats and days above the games and its
+// highlights and milestones below. The milestones arrive after the page is drawn and are then added.
+let _monthWidgetData = null;
+function renderMonthlySummary(monthKey) {
+  _monthWidgetData = _monthWidgetData || buildTimeframeWidgetData('monthly');
+  renderTimeframeWidgets(monthKey, 'monthly', 'monthly-summary-widgets', _monthWidgetData, 'monthly-summary-extras');
+  renderTimeframeSummary(monthKey, 'monthly', 'monthly-summary-list');
 }
 
 // --- DROPDOWN SETUP ---
@@ -378,6 +382,8 @@ function setupDropdowns() {
     monthSelect.value = monthKeys[0];
     monthSelect.addEventListener('change', (e) => renderMonthlySummary(e.target.value));
     renderMonthlySummary(monthKeys[0]);
+    loadData(['milestones']).then(() => renderTimeframeWidgets(monthSelect.value, 'monthly', 'monthly-summary-widgets', _monthWidgetData, 'monthly-summary-extras'))
+      .catch(error => console.error('Dashboard Error:', error)); // the rest of the card stands without them
   }
 
   // 3. Rankings & Metadata (Scores)
